@@ -34,6 +34,8 @@ export interface InvoiceRecord {
 
 export interface TemplateRecord {
   id?: number;
+  name?: string;
+  body?: string;
   createdAt: string;
   updatedAt?: string;
 }

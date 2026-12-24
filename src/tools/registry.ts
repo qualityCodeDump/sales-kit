@@ -74,7 +74,7 @@ export const TOOLS: ToolEntry[] = [
     category: 'Messaging',
     icon: 'message',
     description: 'Save and reuse WhatsApp message templates with variables',
-    component: loadPlaceholder,
+    component: () => import('./templates'),
     seo: {
       keyword: 'whatsapp message template generator',
       title: 'WhatsApp Message Template Manager — Free',

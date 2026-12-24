@@ -185,6 +185,11 @@ area → action buttons. Same card/border language as home.
    CSS 6.58 KB · lazy wa-link 4.11 KB · lazy upi-qr 3.53 KB · shared QRCanvas
    (incl. qrcode) 11.11 KB · lazy schema/Dexie 33.22 KB · lazy Settings 3.87 KB.
    Report delta vs baseline in every completion report.
+8. **Shared data locality:** static reference data (e.g. built-in templates)
+   lives in src/shared/ and may only be imported by lazy tool chunks. Tools
+   that use it optionally (wa-link picker) must dynamic-import it on demand.
+   Verify after each build that initial JS is unchanged and report new lazy
+   chunk sizes.
 
 
 ---

@@ -116,9 +116,4 @@ export interface TemplateMergeVars {
   amount?: string;
 }
 
-export function applyTemplateVars(template: string, vars: TemplateMergeVars): string {
-  return template
-    .replaceAll('{name}', vars.name?.trim() || '{name}')
-    .replaceAll('{company}', vars.company?.trim() || '{company}')
-    .replaceAll('{amount}', vars.amount?.trim() || '{amount}');
-}
+export { applyTemplateVars, type TemplateVars } from '../../shared/templateVars';

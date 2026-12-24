@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getBusinessDefaults } from '../../storage/schema';
 import { WaOutputCard, type GeneratedWaLink } from './WaOutputCard';
 import { WaTemplatePicker } from './WaTemplatePicker';
 import {
   getRecentWaNumbers,
-  getSavedTemplatesForPicker,
   getWaDefaultCountry,
   saveRecentWaNumber,
   saveWaDefaultCountry,
   type RecentWaNumber,
-  type SavedWaTemplate,
 } from './storage';
 import { COUNTRY_CODES, applyTemplateVars, buildWaLink, validateWaPhone } from './wa';
 
+interface WaRouteState {
+  templateBody?: string;
+  templateName?: string;
+}
+
 export function WaLinkTool() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [countryCode, setCountryCode] = useState<string>(() => getWaDefaultCountry());
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
@@ -23,12 +29,19 @@ export function WaLinkTool() {
   const [generated, setGenerated] = useState<GeneratedWaLink | null>(null);
 
   const [showTemplates, setShowTemplates] = useState(false);
-  const [templates, setTemplates] = useState<SavedWaTemplate[]>([]);
-  const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [selectedTemplateBody, setSelectedTemplateBody] = useState<string | null>(null);
   const [varName, setVarName] = useState('');
   const [varCompany, setVarCompany] = useState('');
   const [varAmount, setVarAmount] = useState('');
+
+  useEffect(() => {
+    const state = location.state as WaRouteState | null;
+    if (state?.templateBody && typeof state.templateBody === 'string') {
+      setSelectedTemplateBody(state.templateBody);
+      setMessage(state.templateBody);
+      void navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
     let active = true;
@@ -49,25 +62,13 @@ export function WaLinkTool() {
 
   const phoneCheck = useMemo(() => validateWaPhone(phone, countryCode), [phone, countryCode]);
 
-  const handleToggleTemplates = async () => {
-    const nextOpen = !showTemplates;
-    setShowTemplates(nextOpen);
-    if (nextOpen && !templatesLoaded) {
-      try {
-        setTemplates(await getSavedTemplatesForPicker());
-      } catch {
-        setTemplates([]);
-      } finally {
-        setTemplatesLoaded(true);
-      }
-    }
+  const handleToggleTemplates = () => {
+    setShowTemplates((prev) => !prev);
   };
 
-  const handlePickTemplate = (template: SavedWaTemplate) => {
-    setSelectedTemplateBody(template.body);
-    setMessage(
-      applyTemplateVars(template.body, { name: varName, company: varCompany, amount: varAmount })
-    );
+  const handlePickTemplate = (body: string) => {
+    setSelectedTemplateBody(body);
+    setMessage(applyTemplateVars(body, { name: varName, company: varCompany, amount: varAmount }));
     setShowTemplates(false);
   };
 
@@ -197,7 +198,7 @@ export function WaLinkTool() {
             </label>
             <button
               type="button"
-              onClick={() => void handleToggleTemplates()}
+              onClick={handleToggleTemplates}
               aria-expanded={showTemplates}
               className="inline-flex min-h-9 items-center rounded-full border-[1.5px] border-slate-900 bg-[#E2D6FF]/60 px-3 text-xs font-semibold text-slate-900 transition-transform duration-150 active:scale-95"
             >
@@ -207,7 +208,6 @@ export function WaLinkTool() {
 
           <WaTemplatePicker
             showPicker={showTemplates}
-            templates={templates}
             selectedTemplateBody={selectedTemplateBody}
             varName={varName}
             varCompany={varCompany}
