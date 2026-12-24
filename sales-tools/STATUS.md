@@ -1,43 +1,23 @@
 # STATUS.md — session handoff
 
-**Last updated:** Day 1 (shell complete)
+**Last updated:** Day 4
 
 ## Current milestone
-G1 ✅ Shell shipped. Next: G2 — F1 UPI QR Generator (Day 2–3).
+G3 in progress: wa-link ✅. Next: F2 Template Manager (Day 4), then F5
+General QR + vCard (Day 5).
 
 ## Done
-- Project scaffolded (Vite + React + TS + Tailwind + React Router + Dexie +
-  vite-plugin-pwa). 12 deps, no extras.
-- App Shell per specs/shell.md: compact header, search, category pills,
-  Collections grid (hidden when filtered/searching), tool cards, bottom dock,
-  Favorites route, Settings (business defaults + Export/Import/Clear).
-- registry.ts with 9 placeholder entries; icons.tsx with 9 inline SVGs.
-- Dexie v1 schema + DB_VERSION=1 + upgrade() stub.
-- Visual style: crisp outline / flat pastel + fixed CSS pastel gradient.
-- Build: tsc clean, production build passes, 91.69KB gzipped initial JS.
+- Day 1: Shell (91.69 KB)
+- Day 3: Shared QR engine + F1 UPI QR (91.84 KB; 8 tests)
+- Day 4: F2 WhatsApp Link (91.90 KB; 15 tests total; device-tested)
 
-## Next up (in order)
-1. Build F1 UPI QR per specs/upi-qr.md (read acceptance criteria first).
-2. Build F2 WhatsApp Link + Template Manager per specs/wa-link.md, specs/templates.md.
-3. F5 General QR + vCard.
-4. F3 Lead Tracker.
-5. F4 Quote + Invoice.
-6. F6 Commission Calculator.
-7. F0.9 verify Export/Import shape covers all Dexie tables.
-8. Day 13: SEO pass, PWA device tests, Lighthouse.
+## Next up
+1. F2 Template Manager per specs/templates.md
+2. F5 General QR (reuse QRCanvas)
+3. F5 vCard (reuse QRCanvas + .vcf download)
+4. F3 Lead Tracker (Days 6–8 — protect this time)
 
-## Open questions / blockers
-- None.
-
-## Unverified device items (defer to G7)
-- Safe-area insets / one-handed reachability on 360px Android + iOS.
-- PWA install, standalone launch, offline reload over HTTPS.
-- Lighthouse ≥90 on real mid-range 4G hardware.
-
-## Locked decisions (do not relitigate)
-- No auth, no backend, local-only, static export.
-- No new dependencies beyond RULES.md §3 (hold qrcode, jspdf, papaparse
-  until the tool that needs each is built).
-- Inline SVG icons only; no lucide.
-- No backdrop-blur anywhere.
-- Brand: SalesKit.
+## Note
+- `applyTemplateVars` exists in src/tools/wa-link/wa.ts. When building the
+  templates tool, decide: import from wa-link, or lift to src/shared/templates.ts.
+  Prefer lifting to shared to avoid cross-tool coupling.

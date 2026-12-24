@@ -59,7 +59,7 @@ export const TOOLS: ToolEntry[] = [
     category: 'Messaging',
     icon: 'whatsapp',
     description: 'Build wa.me click-to-chat links with pre-filled messages',
-    component: loadPlaceholder,
+    component: () => import('./wa-link'),
     seo: {
       keyword: 'whatsapp link generator',
       title: 'WhatsApp Link Generator — Free Click-to-Chat',

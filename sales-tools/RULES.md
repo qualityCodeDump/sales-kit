@@ -49,17 +49,26 @@ tool is its own indexable landing page.
 - **Routing:** React Router (client-side; static export)
 - **Local DB:** Dexie (IndexedDB) — schema versioned from day 1
 - **Small prefs:** localStorage (theme, favorites, last-used tool only)
-- **QR generation:** `qrcode` (MIT) — canvas + SVG output
+- **QR generation:** `qrcode` (MIT, ^1.5.4) + `@types/qrcode` (dev) — installed Day 3.
+  Import only inside lazy tool chunks (upi-qr; later qr-generator / vcard).
 - **PDF:** browser print stylesheet (`@media print`) as primary; `jsPDF` only if
-  print-to-PDF fails on iOS Safari
-- **CSV (stretch):** `papaparse` (MIT)
+  print-to-PDF fails on iOS Safari — not installed.
+- **CSV (stretch):** `papaparse` (MIT) — not installed; hold until needed.
+- **Testing:** `vitest` (dev) — unit tests for pure functions only (validators,
+  link builders, totals). No UI test runner.
 - **PWA:** `vite-plugin-pwa`
 - **Hosting:** Cloudflare Pages or Firebase Hosting (free tier, static)
 - **Analytics:** Cloudflare Web Analytics or GA4 with PII explicitly disabled
 
+**Installed runtime deps (5 of 12 max):** react, react-dom, react-router-dom,
+dexie, qrcode.
+**Installed dev deps:** vite, @vitejs/plugin-react, typescript, @types/react,
+@types/react-dom, tailwindcss, @tailwindcss/vite, vite-plugin-pwa,
+@types/qrcode, vitest.
+
 **Dependency budget: ≤ 12 runtime packages.** Every new package must be
-justified in the PR/commit message. Review `package.json` diff before accepting
-any AI output.
+justified in the commit message. Review `package.json` diff before accepting
+any AI output. Hold `jspdf` and `papaparse` until the tool that needs each.
 
 ---
 
@@ -70,9 +79,12 @@ any AI output.
 2. **Registry is the single source of truth** for name, slug, category, icon,
    component, and SEO meta. Home grid, search, favorites, routes, and sitemap
    all read from it.
-3. **Shared modules, not copy-paste:** `QRCanvas`, `DocumentLayout` (quote +
-   invoice share one engine), `storage` (Dexie wrapper), `defaults` (auto-capture
-   + pre-fill), `Toast`, `useProfileDefaults`.
+3. **Shared modules, not copy-paste:** `src/shared/QRCanvas.tsx` (component:
+   text, size, fg, bg, format 'png' | 'svg') + `src/shared/qrHelpers.ts`
+   (render, 1024px PNG/SVG download, clipboard copy with fallback, Web Share).
+   Built Day 3 — reuse for General QR and vCard. Plus `DocumentLayout`
+   (quote + invoice share one engine, to be built), `storage` (Dexie wrapper),
+   `defaults` (auto-capture + pre-fill), `Toast`, `useProfileDefaults`.
 4. **Route-level code splitting.** Each tool lazy-loaded. Home shell must not
    import tool code.
 5. **Storage schema is versioned.** Any schema change ships with a Dexie
@@ -155,20 +167,24 @@ area → action buttons. Same card/border language as home.
 ## 7. Performance & PWA rules
 
 1. **Initial JS ≤ 150 KB gzipped.** LCP < 2.5s on 4G mid-range Android.
+   Current baseline (Day 4): **91.90 KB gzipped** initial JS.
 2. **PWA installable**, service worker precaches the shell; all tools work
    offline after first load. Offline indicator visible when disconnected.
 3. **QR generation and PDF/print off the critical path** (lazy, on demand).
+   All tool routes must be lazy-loaded; never import tool code into the shell.
 4. **Lighthouse mobile ≥ 90** on Performance, Accessibility, Best Practices, SEO
    before launch.
-5. 5. **No-blur rule:** `backdrop-blur` is not used anywhere in the app.
-   Cards use flat `bg-white` + 1.5px dark border. If a floating layer ever
-   needs separation, use a solid white bg + 1.5px border instead.
+5. **No-blur rule:** `backdrop-blur` is not used anywhere in the app. Cards use
+   flat `bg-white` + 1.5px dark border. If a floating layer ever needs
+   separation, use a solid white bg + 1.5px border instead.
 6. **Animation rule:** animate only `transform` and `opacity`. Never animate
    `box-shadow`, `filter`, or `backdrop-filter`. No external fonts, no icon
    libraries, no image assets — inline SVG only.
 7. **Bundle budget check:** run `npm run build` after each module; initial JS
-   must stay ≤150KB gzipped. Current baseline: 91.69KB initial JS +
-   8.86KB CSS + lazy Settings/Dexie chunk 36.76KB.
+   must stay ≤150KB gzipped. Current chunks (Day 4): initial JS 91.90 KB gzipped ·
+   CSS 6.58 KB · lazy wa-link 4.11 KB · lazy upi-qr 3.53 KB · shared QRCanvas
+   (incl. qrcode) 11.11 KB · lazy schema/Dexie 33.22 KB · lazy Settings 3.87 KB.
+   Report delta vs baseline in every completion report.
 
 
 ---
@@ -199,16 +215,18 @@ usable by keyboard.
 ## 10. Scope — v1 (2-week MVP)
 
 **Build (in order):**
-1. Shell + registry + storage + auto-capture
-2. QR engine
-3. F1 UPI QR (with amount)
-4. F2 WhatsApp link + template manager
+1. Shell + registry + storage + auto-capture — ✅ Day 1
+2. QR engine (`src/shared/QRCanvas.tsx` + `qrHelpers.ts`) — ✅ Day 3
+3. F1 UPI QR (with amount) — ✅ Day 3, device-tested by owner (G2)
+4. F2 WhatsApp link — ✅ Day 4, device-tested (part of G3)
+   F2 Template manager — ⏳ next (finishes G3 with F5)
 5. F5 General QR (text/URL/Wi-Fi/tel/mailto) + vCard
 6. F3 Lead/Follow-up Tracker (Today view, cadence, quick actions)
 7. F4 Quote Builder (print-to-PDF)
 8. F4 Invoice Builder + quote→invoice
 9. F6 Commission calculator
-10. F0.9 Export/Import JSON
+10. F0.9 Export/Import JSON (Settings UI exists; verify full Dexie shape once
+    leads/quotes exist)
 11. SEO pass + PWA + real-device test
 
 **Stretch (only if on track Day 12):** discount/margin calc, CSV lead import,
@@ -245,6 +263,10 @@ A tool is done only when ALL are true:
 - [ ] Keyboard accessible, 4.5:1 contrast
 - [ ] File ≤ 300 lines; no `any`; no `innerHTML` with user text
 - [ ] Live on the deployed URL (not just localhost)
+- [ ] Pure logic has Vitest unit tests (validators, link builders, totals);
+      UI/device behavior stays manual
+- [ ] Spec file updated: status + only verified acceptance boxes ticked;
+      device items left unchecked until G7
 
 ---
 
