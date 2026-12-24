@@ -1,0 +1,69 @@
+# App Shell
+
+- **Status:** ✅ Complete (Day 1) — shipped and reviewed
+- **Routes:** `/`, `/favorites`, `/settings`, `/tool/:slug` (placeholder modules until each tool is built)
+- **SEO keyword:** "sales tools for small business india"
+- **Brand:** "SalesKit" with 24px inline SVG lightning mark
+- **Visual style:** Crisp outline / flat pastel (see RULES.md §5.0) — white cards, `border-[1.5px] border-slate-900/85`, rounded-2xl, no `backdrop-blur`, no heavy shadows, fixed CSS pastel gradient background layer
+
+## Home screen (`/`)
+- **Compact top bar (~56px):** brand SVG mark + "SalesKit" on left; 40px Search & Favorites icon buttons on right
+- **SEO `<h1>`:** "Sales tools for small business India" kept in DOM as a compact single line
+- **Search input:** 44px rounded-full, white bg, 1.5px slate-900 border, live filters by name/category
+- **Category pills:** All · Payments · Messaging · QR & Identity · Leads · Documents · Calculators (horizontal scroll; active = solid indigo-600)
+- **Collections grid (`All` view only):** 2-column (mobile) / 3-column (desktop) folder-style cards, `h-[84px]`, 6px internal top color strip (sky, butter, mint, lilac, peach), icon chip + category name + tool count
+- **Filtered / Search state:** selecting any category pill or typing in search hides the Collections grid and quick rows; shows `← All collections` back pill + category title/count + only matching tool cards
+- **Quick / Recently used row:** horizontal scroll from `prefs.recent` (max 6)
+- **Tool cards:** flat white, 1.5px slate-900 border, rounded-2xl, p-3.5, 40px pastel icon tile, title, category label, 2-line description, star favorite toggle
+- **Responsive grid:** 1 col at 360px · 2 col at 640px · 3 col at 1024px+
+
+## Favorites screen (`/favorites`)
+- Same grid component as Home, filtered to favorites, with same category chips
+
+## Navigation
+- **Phone (360–639px):** fixed 56px bottom dock (Home · Favorites · Settings), solid white, `border-t-[1.5px] border-slate-900`, safe-area padding `pb-[env(safe-area-inset-bottom)]`
+- **Tablet/Desktop (≥640px):** top nav (logo + Home / Favorites / Settings + search) replaces bottom nav
+
+## Settings screen (`/settings`)
+- Business details form (`defaults['business']`: businessName, phone, vpa, gstin, address — all optional, ✎ edit, no forced setup)
+- Export JSON (Dexie defaults + all `prefs.*`)
+- Import JSON (validates `DB_VERSION`, merges)
+- Clear all data (typed confirm — wipes Dexie + localStorage)
+- "Your data stays on this device" note
+- Toast confirmations + 5s delete undo where applicable
+
+## Storage
+- `prefs.favorites`, `prefs.recent` in localStorage only
+- Dexie v1 schema initialized: `defaults` keyed by `'business'`, plus empty `leads`, `quotes`, `invoices`, `templates`, `recentPayees`
+- `DB_VERSION = 1` and `upgrade()` stub in `src/storage/schema.ts`
+
+## Shared deps
+- `src/tools/registry.ts` (9 entries; placeholder modules rendering "Coming soon")
+- `src/icons.tsx` (9 inline SVG icons + UI icons; no icon library)
+- storage wrapper (`src/storage/`)
+- `Toast`
+
+## Build & performance baseline
+- Zero `backdrop-blur`, zero `dark:`, zero `any`, zero `innerHTML`
+- All files ≤ 294 lines
+- `tsc --noEmit` and `NODE_ENV=production npm run build` pass
+- Initial JS: **91.69 KB gzipped** · CSS: 8.86 KB gzipped · lazy Settings/Dexie chunk: 36.76 KB gzipped
+
+## Out of scope
+- Any tool functionality, auth, onboarding, theme toggle
+
+## Acceptance criteria
+- [x] Home renders tool cards from `src/tools/registry.ts`
+- [x] Search filters live, no debounce needed at this scale
+- [x] Favorite toggle persists across reload
+- [x] Recently used updates on route change
+- [x] Settings shows empty business-details form with "✎ edit" — no forced setup
+- [x] Home grid is 1 col at 360px, 2 col at 640px, 3 col at 1024px
+- [x] Bottom nav is phone-only; top nav appears ≥640px
+- [x] Shell works at 360px and 1280px
+- [x] Selecting a category pill or searching hides Collections grid and quick rows; shows `← All collections` + filtered cards
+- [x] Compact 56px mobile header with brand SVG + Search/Favorites icon buttons; SEO h1 kept in DOM
+- [x] All surfaces use crisp outline / flat pastel style; zero backdrop-blur
+- [ ] One-handed bottom-nav reachability and safe-area inset behavior on physical 360px Android Chrome & iOS Safari — *unverified, needs device (defer to G7)*
+- [ ] PWA install prompt, standalone launch, offline reload over HTTPS on real devices — *unverified, needs device (defer to G7)*
+- [ ] Lighthouse mobile ≥ 90 on all four categories on real mid-range 4G hardware — *unverified, needs device (defer to G7)*
