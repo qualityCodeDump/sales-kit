@@ -96,11 +96,38 @@ export async function saveBusinessDefaults(
 }
 
 /**
- * Auto-capture stub called by tools on successful submit to save reusable
- * business fields silently on this device.
+ * Auto-capture reusable business fields silently on this device.
+ * Only populates fields that are currently empty so existing user-saved
+ * profile values are never overwritten.
  */
 export async function captureDefaults(
-  _partial: Partial<Omit<BusinessDefaults, 'key' | 'updatedAt'>>
-): Promise<void> {
-  // Implemented when individual tools integrate auto-capture.
+  partial: Partial<Omit<BusinessDefaults, 'key' | 'updatedAt'>>
+): Promise<boolean> {
+  const existing = await getBusinessDefaults();
+  const next: BusinessDefaults = { ...existing, key: BUSINESS_DEFAULTS_KEY };
+  let changed = false;
+
+  const fields: Array<keyof Omit<BusinessDefaults, 'key' | 'updatedAt'>> = [
+    'businessName',
+    'phone',
+    'vpa',
+    'gstin',
+    'address',
+  ];
+
+  for (const field of fields) {
+    const incoming = partial[field]?.trim();
+    const current = existing[field]?.trim();
+    if (incoming && !current) {
+      next[field] = incoming;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    next.updatedAt = new Date().toISOString();
+    await db.defaults.put(next);
+  }
+
+  return changed;
 }

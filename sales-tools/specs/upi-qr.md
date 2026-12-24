@@ -1,6 +1,6 @@
 # UPI QR Generator
 
-- **Status:** ⏳ Next — G2 (Day 2–3)
+- **Status:** ✅ Complete (G2)
 - **Slug / route:** `upi-qr` · `/tool/upi-qr`
 - **Category:** Payments
 - **SEO:**
@@ -10,20 +10,22 @@
   - h1: `UPI QR Code Generator`
 
 - **Packages used:**
-  - `qrcode` (runtime — already allowed in RULES.md §3; install now)
-  - `@types/qrcode` (dev)
-  - `vitest` (dev-only test runner for regression tests; zero runtime bundle impact)
+  - `qrcode` (runtime — already allowed in RULES.md §3; installed)
+  - `@types/qrcode` (dev — installed)
+  - `vitest` (dev-only test runner for regression tests; zero runtime bundle impact — installed)
 
 - **Inputs:**
-  - Payee name · text · required · pre-fill from `defaults['business'].businessName`
-  - UPI ID (VPA) · text · required · regex `^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$` · pre-fill from `defaults['business'].vpa`
-  - Amount (₹) · number · required · > 0, max 2 decimals; reject empty, 0, negative, >2 decimals
+  - Payee name · text · **required** (trimmed, non-empty per NPCI spec) · pre-fill from `defaults['business'].businessName`
+  - UPI ID (VPA) · text · **required** · regex `^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$` · pre-fill from `defaults['business'].vpa`
+  - Amount (₹) · number · **required** · > 0, max 2 decimals; reject empty, 0, negative, >2 decimals; serialized with exactly 2 decimals (`10 → "10.00"`)
   - Note / transaction ref · text · optional · last value remembered in `prefs.upiNote`
   - Recent payees picker: one-tap fill from `recentPayees` (last 5)
 
 - **Outputs:**
-  - Payment link: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR&tn={note}`
-    (exact param order; `pn` and `tn` URL-encoded via `encodeURIComponent`)
+  - Payment link:
+    - With note: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR&tn={note}`
+    - Without note: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR` (omit `&tn=` entirely)
+    - `pn` and `tn` URL-encoded via `encodeURIComponent`; `am` formatted to 2 decimals
   - QR preview rendered via shared `QRCanvas`
   - Actions: Download PNG (1024px) · Download SVG · Copy link · Share (Web Share API, link text) · Open in UPI app (anchor `href`)
   - Visible disclaimer: *"This app only builds a payment link; it does not process money."*
@@ -34,7 +36,7 @@
   - `prefs.upiNote` — last note value
 
 - **Shared deps:**
-  - **New:** `src/shared/QRCanvas.tsx` — props: `text`, `size`, `fg`, `bg`, `format: 'png' | 'svg'`; exposes render + download + copy/share helpers. Built here, reused later by General QR and vCard
+  - **New:** `src/shared/QRCanvas.tsx` (+ `src/shared/qrHelpers.ts`) — props: `text`, `size`, `fg`, `bg`, `format: 'png' | 'svg'`; exposes render + download + copy/share helpers. Built here, reused later by General QR and vCard
   - Existing: storage wrapper (`captureDefaults`), `Toast`, `registry`
 
 - **UI / visual rules (RULES.md §5.0):**
@@ -48,25 +50,29 @@
   - Payment processing, payment status checks, QR scanning, split payments, custom UPI app chooser UI beyond anchor link, auth/backend, image-file sharing via Web Share (link share is enough)
 
 - **Acceptance criteria:**
-  - [ ] Submit disabled until VPA + amount valid; inline errors are human-readable
-  - [ ] Generated link matches `upi://pay?pa=&pn=&am=&cu=INR&tn=` order exactly (unit test)
-  - [ ] `pn` and `tn` URL-encoded correctly (spaces, `&`, `#`)
-  - [ ] Pre-fill name + VPA from defaults on 2nd visit with subtle hint; edit clears hint
-  - [ ] First submit captures businessName + vpa into defaults **only if empty**; always writes to `recentPayees`
-  - [ ] Recent payees picker (max 5) fills name + VPA in one tap
-  - [ ] PNG downloads at 1024px + SVG downloads; tested on real iOS Safari & Android Chrome — *unverified if no device, defer to G7*
-  - [ ] Copy link uses Clipboard API with fallback
-  - [ ] Open in UPI app works via anchor `href`
-  - [ ] Disclaimer visible near output
-  - [ ] SEO H1/title/description present
-  - [ ] Works at 360px and 1280px; 1 col mobile, 2 col desktop
-  - [ ] No new runtime dep besides `qrcode`; initial JS ≤ 150KB gzipped (report delta vs 91.69KB baseline)
-  - [ ] Works fully offline after first load
-  - [ ] Other 8 registry entries untouched (still placeholders)
+  - [x] Submit disabled until Payee name + VPA + amount valid; inline errors are human-readable
+  - [x] Generated link matches `upi://pay?pa=&pn=&am=&cu=INR&tn=` order exactly with note, and omits `&tn=` when blank (unit tested)
+  - [x] `pn` and `tn` URL-encoded correctly (spaces, `&`, `#`) and `am` formatted to 2 decimals (unit tested)
+  - [x] Pre-fill name + VPA from defaults on 2nd visit with subtle hint; edit clears hint
+  - [x] First submit captures businessName + vpa into defaults **only if empty**; always writes to `recentPayees`
+  - [x] Recent payees picker (max 5) fills name + VPA in one tap
+  - [ ] PNG downloads at 1024px + SVG downloads; tested on real iOS Safari & Android Chrome — *unverified, needs device (defer to G7)*
+  - [x] Copy link uses Clipboard API with fallback
+  - [ ] Open in UPI app works via anchor `href` — *wired; real-phone app handoff unverified, needs device (defer to G7)*
+  - [ ] Share sheet via Web Share API — *wired with copy fallback; real-phone share sheet unverified, needs device (defer to G7)*
+  - [x] Disclaimer visible near output
+  - [x] SEO H1 (`UPI QR Code Generator`) + registry title/description present *(static per-route HTML meta deferred to Day 13 SEO pass)*
+  - [x] Works at 360px and 1280px; 1 col mobile, 2 col desktop *(layout classes verified; physical 360px check deferred to G7)*
+  - [x] No new runtime dep besides `qrcode`; initial JS ≤ 150KB gzipped (`91.84KB`, +0.15KB vs `91.69KB` baseline; lazy `upi-qr` chunk `14.23KB` gzipped)
+  - [ ] Works fully offline after first load — *unverified over HTTPS on real device (defer to G7)*
+  - [x] Other 8 registry entries untouched (still placeholders)
 
-- **Regression tests (`src/tools/upi-qr/upi.test.ts`):**
+- **Regression tests (`src/tools/upi-qr/upi.test.ts` — 8/8 passing):**
   - VPA regex accepts `a@b`, `name.last@bank`; rejects `a@`, `@b`, `a b@c`, empty
   - Amount accepts `10`, `10.5`, `999.99`; rejects `0`, `-1`, `10.555`, empty
+  - Payee name rejects empty and whitespace-only
+  - Amount serialization pins `10 → "10.00"`, `10.5 → "10.50"`, `999.99 → "999.99"`
   - `buildUpiLink({ vpa, name, amount, note })` returns exact param order `pa=&pn=&am=&cu=INR&tn=`
-  - Encoding: name `"Ram & Sons"` → `pn=Ram%20%26%20Sons`
-  - `QRCanvas` smoke test: renders non-empty canvas/svg for a sample string
+  - Blank / whitespace note omits `&tn=` with no trailing `&` and no `tn=` substring
+  - Encoding: name `"Ram & Sons"` → `pn=Ram%20%26%20Sons`, note `"Order #7 & tip"` → `tn=Order%20%237%20%26%20tip`
+  - `QRCanvas` smoke test: renders non-empty SVG output for a sample string
