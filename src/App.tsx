@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppNav } from './components/AppNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { SiteFooter } from './components/SiteFooter';
 import { ToastProvider } from './components/Toast';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { HomePage } from './pages/HomePage';
@@ -92,6 +93,7 @@ function ShellLayout() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <SiteFooter />
       </main>
     </div>
   );

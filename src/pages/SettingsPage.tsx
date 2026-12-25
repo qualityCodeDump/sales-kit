@@ -1,8 +1,9 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { BusinessDetailsSection } from '../components/BusinessDetailsSection';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useToast } from '../components/Toast';
 import { UiIcon } from '../icons';
+import { applyRouteMeta } from '../seo/meta';
 import { clearAllData, exportAllData, importAllData } from '../storage/backup';
 
 const CLEAR_CONFIRM_WORD = 'DELETE';
@@ -12,6 +13,15 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ onDataChanged }: SettingsPageProps) {
+  useEffect(() => {
+    applyRouteMeta({
+      title: 'Settings — SalesKit',
+      description: 'Manage local business details, JSON backups, and device storage for SalesKit.',
+      pathname: '/settings',
+      indexable: false,
+    });
+  }, []);
+
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [reloadToken, setReloadToken] = useState(0);

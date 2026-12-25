@@ -1,10 +1,10 @@
 # STATUS.md — session handoff
 
-**Last updated:** Day 5/6
+**Last updated:** Day 5/6 (SEO + AI-accessibility pass)
 
 ## Current milestone
-G3 ✅ complete + **Business Card Generator (#10) ✅** + **vCard → Business Card handoff ✅**
-+ Home Recently used scroll fix ✅. Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
+G3 ✅ + **Business Card Generator (#10) ✅** + **vCard handoff ✅** + **SEO & AI-accessibility pass ✅**.
+Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
 
 ## Live deployment
 - URL: https://sales-kit.rahsut413.workers.dev
@@ -31,14 +31,19 @@ G3 ✅ complete + **Business Card Generator (#10) ✅** + **vCard → Business C
   (`prefillFields`), cleared immediately on mount.
 - Day 5/6: **Home UI fix** — Recently used row now scrolls full-width
   edge-to-edge matching category chips (no inner clipping).
+- Day 5/6: **SEO + AI-accessibility pass** (brought Day 13 forward) — zero-dep
+  Vite SSR prerender for 13 routes, `SITE_URL` env, canonical/noindex rules,
+  150–250w About + How-to + FAQ + `relatedSlugs` + JSON-LD (`SoftwareApplication`
+  + `FAQPage`), `sitemap.xml`, `robots.txt` (AI crawlers allowed), `llms.txt`,
+  `_headers`, footer anchor links, and `wrangler.json` `drop-trailing-slash`.
 
 ## Current baseline
 - Tests: **60/60 passing** (8 upi + 7 wa + 9 templates + 13 qr + 14 vcard + 9 business-card)
-- Initial JS: **92.24 KB gzipped** (budget ≤150 KB) · CSS: **7.26 KB gzipped** · PWA precache: **31 entries**
-- Lazy chunks: business-card UI 5.03 KB · card PNG renderer 1.35 KB · vcard UI 3.60 KB ·
-  shared vcard pure 1.44 KB · qr-generator 4.87 KB · templates 3.92 KB · wa-link 4.76 KB ·
-  upi-qr 3.57 KB · QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
-  schema/Dexie 33.21 KB · Settings 3.90 KB
+- Initial JS: **95.06 KB gzipped** (+2.82 KB vs 92.24 KB; budget ≤150 KB) · CSS: **7.49 KB gzipped** · PWA precache: **32 entries (620.17 KiB)**
+- Lazy chunks: toolSeoData 5.64 KB · business-card UI 5.03 KB · card PNG renderer 1.35 KB ·
+  vcard UI 3.60 KB · shared vcard pure 1.44 KB · qr-generator 4.87 KB · templates 3.92 KB ·
+  wa-link 4.75 KB · upi-qr 3.57 KB · QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
+  schema/Dexie 33.21 KB · Settings 3.99 KB
 
 ## Tools status
 - [x] 1. UPI QR Generator
@@ -57,7 +62,7 @@ G3 ✅ complete + **Business Card Generator (#10) ✅** + **vCard → Business C
 2. F4 Quote Builder (Days 9–10)
 3. F4 Invoice Builder + quote→invoice (Day 11)
 4. F6 Commission Calculator + verify Export/Import shape (Day 12)
-5. SEO pass + Lighthouse + real-device PWA pass (Day 13)
+5. Lighthouse + real-device PWA/SEO pass (Day 13)
 6. Launch (Day 14)
 
 ## Deferred / parked

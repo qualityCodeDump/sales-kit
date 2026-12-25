@@ -178,8 +178,8 @@ area → action buttons. Same card/border language as home.
 ## 7. Performance & PWA rules
 
 1. **Initial JS ≤ 150 KB gzipped.** LCP < 2.5s on 4G mid-range Android.
-   Current baseline (Day 5/6): **92.24 KB gzipped** initial JS.
-2. **PWA installable**, service worker precaches the shell (31 entries); all tools work
+   Current baseline (Day 5/6 SEO pass): **95.06 KB gzipped** initial JS.
+2. **PWA installable**, service worker precaches the shell (32 entries, 620.17 KiB); all tools work
    offline after first load. Offline indicator visible when disconnected.
 3. **QR generation and PDF/print off the critical path** (lazy, on demand).
    All tool routes must be lazy-loaded; never import tool code into the shell.
@@ -192,14 +192,17 @@ area → action buttons. Same card/border language as home.
    `box-shadow`, `filter`, or `backdrop-filter`. No external fonts, no icon
    libraries, no image assets — inline SVG only.
 7. **Bundle budget check:** run `npm run build` after each module; initial JS
-   must stay ≤150KB gzipped. Current chunks (Day 5/6): initial JS 92.24 KB ·
-   CSS 7.26 KB · business-card UI 5.03 KB · card PNG renderer 1.35 KB ·
-   vcard UI 3.60 KB · shared vcard pure 1.44 KB · qr-generator 4.87 KB ·
-   templates 3.92 KB · wa-link 4.76 KB · upi-qr 3.57 KB ·
+   must stay ≤150KB gzipped. Current chunks (Day 5/6 SEO pass): initial JS 95.06 KB ·
+   CSS 7.49 KB · lazy toolSeoData 5.64 KB · business-card UI 5.03 KB ·
+   card PNG renderer 1.35 KB · vcard UI 3.60 KB · shared vcard pure 1.44 KB ·
+   qr-generator 4.87 KB · templates 3.92 KB · wa-link 4.75 KB · upi-qr 3.57 KB ·
    QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
-   schema/Dexie 33.21 KB · Settings 3.90 KB. Tests: **60/60 passing (6 files)**.
-   PWA precache: **31 entries**. Every push to `main` auto-deploys to
-   Cloudflare Workers; verify direct loads of `/tool/<slug>` on prod URL after each deploy.
+   schema/Dexie 33.21 KB · Settings 3.99 KB. Tests: **60/60 passing (6 files)**.
+   PWA precache: **32 entries (620.17 KiB)**. Build runs zero-dep Vite SSR
+   prerender (`scripts/prerender.mjs`) for 13 routes + `sitemap.xml` +
+   `robots.txt` + `llms.txt` using configurable `SITE_URL` env (default
+   `https://sales-kit.rahsut413.workers.dev`). Every push to `main` auto-deploys
+   to Cloudflare Workers; verify direct loads of `/tool/<slug>` on prod URL after each deploy.
 8. **Shared data locality:** static reference data (e.g. built-in templates)
    lives in src/shared/ and may only be imported by lazy tool chunks. Tools
    that use it optionally (wa-link picker) must dynamic-import it on demand.
@@ -211,16 +214,21 @@ area → action buttons. Same card/border language as home.
 
 ## 8. SEO rules (growth channel — treat as functional)
 
-1. **Static HTML per tool route** (SSG/static export). Each tool is its own
-   indexable page.
-2. **One keyword per page.** Unique `<title>`, `<meta description>`, `<h1>`,
-   and an FAQ block per tool (e.g., "upi qr code generator with amount",
-   "whatsapp link generator").
-3. **JSON-LD** `SoftwareApplication` + `FAQPage` on every tool page.
-4. **`sitemap.xml` + `robots.txt`** generated from the registry.
-5. **Internal links** between related tools (UPI QR ↔ QR generator ↔ invoice).
-6. **OG image per tool** (static, generated at build or one shared template).
-7. **No client-only rendering of the H1/meta** — must be in the static HTML.
+1. **Static HTML per tool route** — ✅ implemented via `scripts/prerender.mjs`
+   (13 routes: `/`, `/favorites`, `/settings`, 6 built tools, 4 placeholder tools).
+2. **One keyword per page** — ✅ unique `<title>`, `<meta description>` (home ≤155 chars),
+   `<h1>`, 150–250 word About copy, How-to steps, and 4 FAQs per indexable route.
+3. **JSON-LD** `SoftwareApplication` + `FAQPage` on home and all 6 built tools — ✅.
+4. **`sitemap.xml` + `robots.txt` + `llms.txt`** generated from the registry — ✅
+   (indexable routes only in sitemap; AI crawlers explicitly allowed in `robots.txt`).
+5. **Internal links** (`relatedSlugs` across all 10 tools + nav/footer `<a href>`) — ✅.
+6. **Canonical + noindex rules** via configurable `SITE_URL` env — ✅
+   (`/` + 6 built tools indexable with canonical; `/favorites`, `/settings`, and 4
+   placeholder tools `noindex, follow` without canonical).
+7. **OG/Twitter social metadata** using existing `/pwa-512x512.png` — ✅
+   (per-tool custom OG images remain future optional polish).
+8. **No client-only rendering of the H1/meta** — ✅ all H1/meta/intro/FAQ/links
+   are present in static prerendered HTML and synced on SPA navigation.
 
 ---
 

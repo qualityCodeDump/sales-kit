@@ -23,7 +23,8 @@ export interface ToolEntry {
   description: string;
   component: () => Promise<{ default: ComponentType }>;
   seo: ToolSeo;
-  relatedSlugs?: string[];
+  isBuilt: boolean;
+  relatedSlugs: string[];
 }
 
 export const CATEGORIES: Category[] = [
@@ -51,7 +52,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Create a UPI QR code with a pre-filled amount. Works offline, no signup, no fees.',
       h1: 'UPI QR Code Generator',
     },
-    relatedSlugs: [],
+    isBuilt: true,
+    relatedSlugs: ['qr-generator', 'invoice'],
   },
   {
     slug: 'wa-link',
@@ -66,7 +68,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Generate wa.me links with pre-filled messages. Works offline, no signup.',
       h1: 'WhatsApp Link Generator',
     },
-    relatedSlugs: [],
+    isBuilt: true,
+    relatedSlugs: ['templates', 'leads'],
   },
   {
     slug: 'templates',
@@ -81,7 +84,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Store and reuse message templates with {name}, {company}, {amount} variables.',
       h1: 'Message Template Manager',
     },
-    relatedSlugs: [],
+    isBuilt: true,
+    relatedSlugs: ['wa-link', 'leads'],
   },
   {
     slug: 'qr-generator',
@@ -96,7 +100,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Generate QR codes for URLs, Wi-Fi, text, phone, email. Download PNG or SVG.',
       h1: 'QR Code Generator',
     },
-    relatedSlugs: [],
+    isBuilt: true,
+    relatedSlugs: ['upi-qr', 'vcard', 'business-card'],
   },
   {
     slug: 'vcard',
@@ -111,7 +116,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Create .vcf files and QR codes for your digital business card. Works offline.',
       h1: 'vCard Generator',
     },
-    relatedSlugs: [],
+    isBuilt: true,
+    relatedSlugs: ['business-card', 'qr-generator'],
   },
   {
     slug: 'business-card',
@@ -126,7 +132,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Create a printable business card with your vCard QR code. Download PNG, works offline, no signup.',
       h1: 'Business Card Generator',
     },
-    relatedSlugs: ['vcard'],
+    isBuilt: true,
+    relatedSlugs: ['vcard', 'qr-generator'],
   },
   {
     slug: 'leads',
@@ -141,7 +148,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Track leads, follow-up dates, and deal stages. Data stays on your device.',
       h1: 'Lead & Follow-up Tracker',
     },
-    relatedSlugs: [],
+    isBuilt: false,
+    relatedSlugs: ['wa-link', 'quote', 'templates'],
   },
   {
     slug: 'quote',
@@ -156,7 +164,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Build quotes with line items, discounts, tax. Print to PDF. No signup.',
       h1: 'Quote Builder',
     },
-    relatedSlugs: [],
+    isBuilt: false,
+    relatedSlugs: ['invoice', 'leads'],
   },
   {
     slug: 'invoice',
@@ -171,7 +180,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Create GST invoices with auto numbering, totals, and PDF export.',
       h1: 'Invoice Builder',
     },
-    relatedSlugs: [],
+    isBuilt: false,
+    relatedSlugs: ['quote', 'upi-qr'],
   },
   {
     slug: 'commission',
@@ -186,7 +196,8 @@ export const TOOLS: ToolEntry[] = [
       description: 'Calculate sales commissions with flat, tiered, and quota-accelerator structures.',
       h1: 'Commission Calculator',
     },
-    relatedSlugs: [],
+    isBuilt: false,
+    relatedSlugs: ['quote', 'invoice'],
   },
 ];
 

@@ -1,7 +1,11 @@
-import { Suspense, lazy, useEffect, type ComponentType, type LazyExoticComponent } from 'react';
+import { Suspense, lazy, useEffect, useState, type ComponentType, type LazyExoticComponent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CATEGORY_STYLES } from '../categoryStyles';
+import { SeoContentSection } from '../components/SeoContentSection';
 import { ToolIcon, UiIcon } from '../icons';
+import { applyRouteMeta } from '../seo/meta';
+import { buildFaqSchema, buildSoftwareAppSchema } from '../seo/schema';
+import type { ToolSeoContent } from '../seo/types';
 import { getToolBySlug, type ToolEntry } from '../tools/registry';
 
 const lazyCache = new Map<string, LazyExoticComponent<ComponentType>>();
@@ -23,12 +27,78 @@ interface ToolPageProps {
 export function ToolPage({ favorites, onToggleFavorite, onVisitTool }: ToolPageProps) {
   const { slug = '' } = useParams();
   const tool = getToolBySlug(slug);
+  const [seoContent, setSeoContent] = useState<ToolSeoContent | null>(null);
 
   useEffect(() => {
     if (tool) {
       onVisitTool(tool.slug);
     }
   }, [tool, onVisitTool]);
+
+  useEffect(() => {
+    if (!tool) {
+      setSeoContent(null);
+      applyRouteMeta({
+        title: 'Tool Not Found — SalesKit',
+        description: 'The requested tool could not be found on SalesKit.',
+        pathname: `/tool/${slug}`,
+        indexable: false,
+      });
+      return;
+    }
+
+    if (!tool.isBuilt) {
+      setSeoContent(null);
+      applyRouteMeta({
+        title: `${tool.seo.title} — Coming Soon`,
+        description: tool.seo.description,
+        pathname: `/tool/${tool.slug}`,
+        indexable: false,
+      });
+      return;
+    }
+
+    let active = true;
+    applyRouteMeta({
+      title: tool.seo.title,
+      description: tool.seo.description,
+      pathname: `/tool/${tool.slug}`,
+      indexable: true,
+      jsonLd: [
+        buildSoftwareAppSchema({
+          name: tool.name,
+          description: tool.seo.description,
+          pathname: `/tool/${tool.slug}`,
+        }),
+      ],
+    });
+
+    void import('../seo/toolSeoData').then((mod) => {
+      if (!active) return;
+      const content = mod.TOOL_SEO_DATA[tool.slug] ?? null;
+      setSeoContent(content);
+      if (content) {
+        applyRouteMeta({
+          title: tool.seo.title,
+          description: tool.seo.description,
+          pathname: `/tool/${tool.slug}`,
+          indexable: true,
+          jsonLd: [
+            buildSoftwareAppSchema({
+              name: tool.name,
+              description: tool.seo.description,
+              pathname: `/tool/${tool.slug}`,
+            }),
+            buildFaqSchema(content.faqs),
+          ],
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [tool, slug]);
 
   if (!tool) {
     return (
@@ -100,6 +170,14 @@ export function ToolPage({ favorites, onToggleFavorite, onVisitTool }: ToolPageP
       >
         <LazyTool />
       </Suspense>
+
+      <SeoContentSection
+        aboutHeading="About this tool"
+        about={seoContent?.about}
+        howToUse={seoContent?.howToUse}
+        faqs={seoContent?.faqs}
+        relatedSlugs={tool.relatedSlugs}
+      />
 
       <p className="text-xs text-slate-500">
         Runs locally in your browser. Your data stays on this device.

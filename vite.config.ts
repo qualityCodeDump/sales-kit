@@ -3,7 +3,12 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const SITE_URL = (process.env.SITE_URL || 'https://sales-kit.rahsut413.workers.dev').replace(/\/+$/, '');
+
 export default defineConfig({
+  define: {
+    __SITE_URL__: JSON.stringify(SITE_URL),
+  },
   plugins: [
     react(),
     tailwindcss(),

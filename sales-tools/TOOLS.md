@@ -32,8 +32,8 @@
 - [ ] 8. Invoice Builder
 - [ ] 9. Commission Calculator
 - [x] 10. Business Card Generator — Day 5/6 (1600×1000 PNG + vCard QR)
+- [x] SEO + AI-accessibility pass — Day 5/6 (prerender, JSON-LD, sitemap, robots, llms.txt, relatedSlugs)
 - [ ] Export/Import JSON shape verification (once leads/quotes exist)
-- [ ] SEO pass (Day 13)
 
 ## Locked per-tool decisions
 
@@ -144,10 +144,27 @@
 - Lazy `./card` chunk (`1.35 KB` gzipped) dynamically imported only on Download/Share PNG.
 - 9 Vitest tests in `src/tools/business-card/card.test.ts`; 60/60 total pass.
 
+## SEO & Indexability
+- Built tools (**indexable** with canonical, `sitemap.xml`, JSON-LD, About/How-to/FAQ):
+  `upi-qr`, `wa-link`, `templates`, `qr-generator`, `vcard`, `business-card`.
+- Upcoming placeholder tools (**`noindex, follow`**, excluded from `sitemap.xml`,
+  listed as `(coming soon)` in `llms.txt` until built): `leads`, `quote`, `invoice`, `commission`.
+- Populated `relatedSlugs` for all 10 tools in `src/tools/registry.ts`:
+  - `upi-qr` → `qr-generator`, `invoice`
+  - `qr-generator` → `upi-qr`, `vcard`, `business-card`
+  - `wa-link` → `templates`, `leads`
+  - `templates` → `wa-link`, `leads`
+  - `vcard` → `business-card`, `qr-generator`
+  - `business-card` → `vcard`, `qr-generator`
+  - `leads` → `wa-link`, `quote`, `templates`
+  - `quote` → `invoice`, `leads`
+  - `invoice` → `quote`, `upi-qr`
+  - `commission` → `quote`, `invoice`
+
 ## Deployment
-- Live URL: https://sales-kit.rahsut413.workers.dev
+- Live URL: https://sales-kit.rahsut413.workers.dev (configurable via `SITE_URL` env)
 - Hosting: Cloudflare Workers Builds (auto-deploy on push to `main`)
-- Config: `wrangler.json` (`assets.directory = "./dist"`, SPA fallback)
+- Config: `wrangler.json` (`assets.directory = "./dist"`, `html_handling = "drop-trailing-slash"`, `not_found_handling = "single-page-application"`)
 
 
 

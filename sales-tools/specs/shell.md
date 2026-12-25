@@ -16,6 +16,8 @@
 - **Quick / Recently used row:** full-width edge-to-edge horizontal scroll from `prefs.recent` (max 6), matching the category chips container bleed (`-mx-4 flex-nowrap px-4 sm:mx-0 sm:px-0`, `shrink-0 whitespace-nowrap` chips, hidden scrollbar, no inner clipping container)
 - **Tool cards:** flat white, 1.5px slate-900 border, rounded-2xl, p-3.5, 40px pastel icon tile, title, category label, 2-line description, star favorite toggle
 - **Responsive grid:** 1 col at 360px · 2 col at 640px · 3 col at 1024px+
+- **SEO content below grid:** "About these tools" (180 words) + 4 FAQs (`h2` → `h3`) + footer with real `<a href>` anchors to Home, Favorites, Settings, and all 6 built tools
+- **Static prerendering:** all 13 routes prerendered at build time via `scripts/prerender.mjs` (zero new deps) with `SITE_URL`-based canonical/OG/JSON-LD
 
 ## Favorites screen (`/favorites`)
 - Same grid component as Home, filtered to favorites, with same category chips
@@ -46,8 +48,8 @@
 ## Build & performance baseline
 - Zero `backdrop-blur`, zero `dark:`, zero `any`, zero `innerHTML`
 - All files ≤ 295 lines
-- `tsc --noEmit` and `NODE_ENV=production npm run build` pass
-- Initial JS: **92.24 KB gzipped** · CSS: **7.26 KB gzipped** · lazy Settings chunk: 3.90 KB · lazy Dexie schema chunk: 33.21 KB gzipped · 31 PWA precache entries
+- `tsc --noEmit`, `NODE_ENV=production npm run build`, and `scripts/prerender.mjs` pass
+- Initial JS: **95.06 KB gzipped** · CSS: **7.49 KB gzipped** · lazy toolSeoData chunk: 5.64 KB · lazy Settings chunk: 3.99 KB · lazy Dexie schema chunk: 33.21 KB gzipped · 32 PWA precache entries (620.17 KiB)
 
 ## Out of scope
 - Any tool functionality, auth, onboarding, theme toggle
