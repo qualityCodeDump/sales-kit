@@ -1,23 +1,96 @@
 # STATUS.md — session handoff
 
-**Last updated:** Day 4
+**Last updated:** Day 5/6
 
 ## Current milestone
-G3 in progress: wa-link ✅. Next: F2 Template Manager (Day 4), then F5
-General QR + vCard (Day 5).
+G3 ✅ complete + **Business Card Generator (#10) ✅** + **vCard → Business Card handoff ✅**
++ Home Recently used scroll fix ✅. Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
+
+## Live deployment
+- URL: https://sales-kit.rahsut413.workers.dev
+- Hosting: Cloudflare Workers Builds (auto-deploy on push to `main`)
+- Config: `wrangler.json` with `assets.not_found_handling = "single-page-application"`
 
 ## Done
-- Day 1: Shell (91.69 KB)
-- Day 3: Shared QR engine + F1 UPI QR (91.84 KB; 8 tests)
-- Day 4: F2 WhatsApp Link (91.90 KB; 15 tests total; device-tested)
+- Day 1: App Shell — compact header, search, category pills, Collections grid,
+  tool cards, bottom nav, Settings + Dexie v1 + Export/Import/Clear (91.69 KB)
+- Day 3: Shared QR engine (`QRCanvas` + `qrHelpers`) + F1 UPI QR (device-tested; 8 tests)
+- Day 4: F2 WhatsApp Link Generator (device-tested; 7 tests)
+- Day 5: F2 Message Template Manager — 30 bilingual EN/HI built-ins + custom
+  templates; shared `templateStore`; picker lazy-loads + EN/हिं toggle (9 tests)
+- Day 5: Deployed to Cloudflare Workers
+- Day 5: F5 General QR Generator — 5 modes + recent strip (13 tests)
+- Day 5: F5 vCard Generator — CRLF vCard 3.0 + QR + .vcf (14 tests incl. prefill helpers)
+- Day 5: **vCard bugfix** — Recent chip fills all 8 fields including Full name;
+  removed Company/Phone/Address prefill on mount (placeholders only); no
+  `defaults` or `prefs.lastVcard` prefill in vCard.
+- Day 5/6: **Business Card Generator (#10)** — 1600×1000 PNG with vCard QR,
+  shared `computeCardLayout` for SVG preview + canvas export (9 tests).
+- Day 5/6: **vCard → Business Card handoff** — "Create Business Card" button
+  routes to `/tool/business-card` with all 8 trimmed fields via router state
+  (`prefillFields`), cleared immediately on mount.
+- Day 5/6: **Home UI fix** — Recently used row now scrolls full-width
+  edge-to-edge matching category chips (no inner clipping).
 
-## Next up
-1. F2 Template Manager per specs/templates.md
-2. F5 General QR (reuse QRCanvas)
-3. F5 vCard (reuse QRCanvas + .vcf download)
-4. F3 Lead Tracker (Days 6–8 — protect this time)
+## Current baseline
+- Tests: **60/60 passing** (8 upi + 7 wa + 9 templates + 13 qr + 14 vcard + 9 business-card)
+- Initial JS: **92.24 KB gzipped** (budget ≤150 KB) · CSS: **7.26 KB gzipped** · PWA precache: **31 entries**
+- Lazy chunks: business-card UI 5.03 KB · card PNG renderer 1.35 KB · vcard UI 3.60 KB ·
+  shared vcard pure 1.44 KB · qr-generator 4.87 KB · templates 3.92 KB · wa-link 4.76 KB ·
+  upi-qr 3.57 KB · QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
+  schema/Dexie 33.21 KB · Settings 3.90 KB
 
-## Note
-- `applyTemplateVars` exists in src/tools/wa-link/wa.ts. When building the
-  templates tool, decide: import from wa-link, or lift to src/shared/templates.ts.
-  Prefer lifting to shared to avoid cross-tool coupling.
+## Tools status
+- [x] 1. UPI QR Generator
+- [x] 2. WhatsApp Link Generator
+- [x] 3. Message Template Manager
+- [x] 4. General QR Generator
+- [x] 5. vCard Generator (+ bugfix + Create Business Card handoff)
+- [ ] 6. Lead & Follow-up Tracker — next
+- [ ] 7. Quote Builder
+- [ ] 8. Invoice Builder
+- [ ] 9. Commission Calculator
+- [x] 10. Business Card Generator (1600×1000 PNG + vCard QR)
+
+## Next up (in order)
+1. **F3 Lead & Follow-up Tracker** (Days 6–8 — protect this block; retention core)
+2. F4 Quote Builder (Days 9–10)
+3. F4 Invoice Builder + quote→invoice (Day 11)
+4. F6 Commission Calculator + verify Export/Import shape (Day 12)
+5. SEO pass + Lighthouse + real-device PWA pass (Day 13)
+6. Launch (Day 14)
+
+## Deferred / parked
+- Dark mode — defer to Day 12/13 or post-launch (CSS-only, low perf cost, high QA surface)
+- Business card PDF export — not in v1; PNG only first
+- jsPDF — not installed; use print CSS if PDF ever needed
+
+## Open questions / blockers
+- None.
+
+## Unverified device items (verify at G7)
+- PNG/SVG/.vcf downloads and Web Share on real iOS Safari / Android Chrome
+- Business card PNG download on iOS Safari (after tool #10 ships)
+- PWA install, standalone launch, offline reload over HTTPS
+- Lighthouse ≥90 on real mid-range 4G hardware
+- Physical 360px layout / touch reachability across all tools
+
+## Locked decisions (do not relitigate)
+- No auth, no backend, local-only, static export.
+- No new deps beyond RULES.md §3 (qrcode + @types/qrcode + vitest only).
+- Inline SVG icons only; no icon library.
+- No `backdrop-blur` anywhere; crisp outline / flat pastel style.
+- Brand: SalesKit.
+- Built-in templates live in `src/shared/builtinTemplates.ts` (not seeded to Dexie);
+  `templateStore` + `builtinTemplates` imported only by lazy tool chunks.
+- vCard uses CRLF `\r\n`; recent entries store structured `fields` snapshot;
+  no `defaults`/`lastVcard` prefill on mount for vCard or Business Card tools.
+- vCard → Business Card handoff uses explicit router state `{ prefillFields }`
+  (all 8 trimmed fields incl. empty strings), cleared immediately on mount;
+  no storage writes.
+- Business Card Generator: tool #10, own registry entry (`icon: 'contact'`),
+  reuse `buildVCard`, single `computeCardLayout` source for SVG preview
+  (`viewBox="0 0 1600 1000"`) + 1600×1000 PNG export, QR `260×260` at `x=1216, y=350`,
+  company NOT printed on card, lazy `./card` chunk on Download/Share PNG, no PDF in v1.
+- Home Recently used strip matches category chips row: full-width edge-to-edge
+  horizontal scroll (`-mx-4 flex-nowrap px-4 sm:mx-0 sm:px-0`, no inner clipping).

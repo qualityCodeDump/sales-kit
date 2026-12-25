@@ -223,16 +223,16 @@ export function ToolCatalogView({
           <h2 id="recent-row-heading" className="text-xs font-semibold uppercase tracking-wider text-slate-600">
             Recently used
           </h2>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+          <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
             {recentTools.map((tool) => {
               const style = CATEGORY_STYLES[tool.category];
               return (
                 <Link
                   key={tool.slug}
                   to={`/tool/${tool.slug}`}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl border-[1.5px] border-slate-900/85 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 transition-transform duration-150 active:scale-95"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border-[1.5px] border-slate-900/85 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-900 transition-transform duration-150 active:scale-95"
                 >
-                  <span className={`flex h-7 w-7 items-center justify-center rounded-lg border border-slate-900/15 ${style.tileClass}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-900/15 ${style.tileClass}`}>
                     <ToolIcon name={tool.icon} className="h-4 w-4" />
                   </span>
                   <span>{tool.name}</span>

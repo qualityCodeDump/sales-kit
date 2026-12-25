@@ -13,7 +13,7 @@
 - **Category pills:** All · Payments · Messaging · QR & Identity · Leads · Documents · Calculators (horizontal scroll; active = solid indigo-600)
 - **Collections grid (`All` view only):** 2-column (mobile) / 3-column (desktop) folder-style cards, `h-[84px]`, 6px internal top color strip (sky, butter, mint, lilac, peach), icon chip + category name + tool count
 - **Filtered / Search state:** selecting any category pill or typing in search hides the Collections grid and quick rows; shows `← All collections` back pill + category title/count + only matching tool cards
-- **Quick / Recently used row:** horizontal scroll from `prefs.recent` (max 6)
+- **Quick / Recently used row:** full-width edge-to-edge horizontal scroll from `prefs.recent` (max 6), matching the category chips container bleed (`-mx-4 flex-nowrap px-4 sm:mx-0 sm:px-0`, `shrink-0 whitespace-nowrap` chips, hidden scrollbar, no inner clipping container)
 - **Tool cards:** flat white, 1.5px slate-900 border, rounded-2xl, p-3.5, 40px pastel icon tile, title, category label, 2-line description, star favorite toggle
 - **Responsive grid:** 1 col at 360px · 2 col at 640px · 3 col at 1024px+
 
@@ -38,16 +38,16 @@
 - `DB_VERSION = 1` and `upgrade()` stub in `src/storage/schema.ts`
 
 ## Shared deps
-- `src/tools/registry.ts` (9 entries; placeholder modules rendering "Coming soon")
-- `src/icons.tsx` (9 inline SVG icons + UI icons; no icon library)
+- `src/tools/registry.ts` (10 entries; 6 live tools + 4 placeholders rendering "Coming soon")
+- `src/icons.tsx` (inline SVG icons + UI icons; no icon library)
 - storage wrapper (`src/storage/`)
 - `Toast`
 
 ## Build & performance baseline
 - Zero `backdrop-blur`, zero `dark:`, zero `any`, zero `innerHTML`
-- All files ≤ 294 lines
+- All files ≤ 295 lines
 - `tsc --noEmit` and `NODE_ENV=production npm run build` pass
-- Initial JS: **91.69 KB gzipped** · CSS: 8.86 KB gzipped · lazy Settings/Dexie chunk: 36.76 KB gzipped
+- Initial JS: **92.24 KB gzipped** · CSS: **7.26 KB gzipped** · lazy Settings chunk: 3.90 KB · lazy Dexie schema chunk: 33.21 KB gzipped · 31 PWA precache entries
 
 ## Out of scope
 - Any tool functionality, auth, onboarding, theme toggle
@@ -56,7 +56,7 @@
 - [x] Home renders tool cards from `src/tools/registry.ts`
 - [x] Search filters live, no debounce needed at this scale
 - [x] Favorite toggle persists across reload
-- [x] Recently used updates on route change
+- [x] Recently used updates on route change and scrolls edge-to-edge horizontally without inner clipping (matches category chips row)
 - [x] Settings shows empty business-details form with "✎ edit" — no forced setup
 - [x] Home grid is 1 col at 360px, 2 col at 640px, 3 col at 1024px
 - [x] Bottom nav is phone-only; top nav appears ≥640px

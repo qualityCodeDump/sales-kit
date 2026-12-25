@@ -1,0 +1,37 @@
+# General QR Generator
+
+- **Status:** ✅ Complete — G3
+- **Slug / route:** `qr-generator` · `/tool/qr-generator`
+- **Category:** QR & Identity
+- **SEO:** keyword `qr code generator free` · title `Free QR Code Generator — URL, Wi-Fi, Text` · description `Generate QR codes for URLs, Wi-Fi, text, phone, email. Download PNG or SVG.` · h1 `QR Code Generator`
+- **Packages used:** none new — reuses `src/shared/QRCanvas.tsx` + `qrHelpers.ts` + storage wrapper + Toast
+- **Inputs:**
+  - Mode tabs: Text · URL · Wi-Fi · Phone · Email
+  - Text: free text (required)
+  - URL: url text (required; prepend `https://` if scheme missing; basic URL validation)
+  - Wi-Fi: SSID (required), password (optional), security select WPA/WEP/None (default WPA), hidden checkbox (optional) → payload `WIFI:T:WPA;S:<ssid>;P:<pass>;H:true;;` with proper escaping (`\`, `;`, `,`, `:`, `"`)
+  - Phone: phone number (required) → `tel:<digits>`
+  - Email: to (required), subject (optional), body (optional) → `mailto:...?subject=...&body=...`
+  - Size option: 256 / 512 / 1024 (default 1024 for download)
+- **Outputs:**
+  - QR preview via shared `QRCanvas`
+  - Actions: Download PNG (1024px) · Download SVG · Copy payload · Share (Web Share API)
+- **Storage keys:** `prefs.qrLastMode` (default `text`), `prefs.qrRecent` (max 5 `{ mode, payload, label, lastUsedAt }`, dedupe by payload). Wi-Fi recent entries display SSID only; payload (incl. password) is stored locally for reload and wiped by Settings → Clear all data.
+- **Out of scope:** logo overlay, colored QR, bulk generation, QR scanning, PDF export, dynamic short links
+- **Acceptance criteria:**
+  - [x] All 5 modes build correct payloads via pure builder functions
+  - [x] Wi-Fi escaping handles `\ ; , : "` (unit test, incl. backslash + semicolon in same field)
+  - [x] URL adds `https://` when scheme absent; rejects empty
+  - [x] Prefill does not touch `defaults['business']` except optional read of `defaults['business'].phone` in Phone mode
+  - [x] QR renders via shared QRCanvas; PNG 1024px + SVG download; copy + share wired with fallbacks *(real-device download/share sheet unverified — defer to G7)*
+  - [ ] Works at 360px and 1280px; 1 col mobile, 2 col desktop *(layout classes verified; physical device check unverified — defer to G7)*
+  - [x] No new deps; initial JS ≤150KB gzipped (`92.01KB` gzipped, +0.11KB vs `91.90KB` baseline; lazy `qr-generator` chunk `4.83KB` gzipped)
+  - [x] Registry only `qr-generator` entry updated (component + seo.h1 `QR Code Generator`)
+  - [ ] Works offline after first load *(SW precaches chunk; real-device offline reload unverified — defer to G7)*
+- **Regression tests (`src/tools/qr-generator/qr.test.ts`):**
+  - `buildWifiPayload({ ssid: 'MyNet', password: 'p;ass', security: 'WPA' })` escapes `;`
+  - `buildUrlPayload('example.com')` → `https://example.com`
+  - `buildTelPayload('+91 98765 43210')` → `tel:919876543210`
+  - `buildMailtoPayload({ to: 'a@b.com', subject: 'Hi & bye' })` encodes `&`
+  - Text mode returns input as-is
+  - `QRCanvas` smoke render for sample payload

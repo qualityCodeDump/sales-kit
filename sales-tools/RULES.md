@@ -50,14 +50,25 @@ tool is its own indexable landing page.
 - **Local DB:** Dexie (IndexedDB) — schema versioned from day 1
 - **Small prefs:** localStorage (theme, favorites, last-used tool only)
 - **QR generation:** `qrcode` (MIT, ^1.5.4) + `@types/qrcode` (dev) — installed Day 3.
-  Import only inside lazy tool chunks (upi-qr; later qr-generator / vcard).
+  Import only inside lazy tool chunks (upi-qr, wa-link, qr-generator, vcard, business-card).
 - **PDF:** browser print stylesheet (`@media print`) as primary; `jsPDF` only if
   print-to-PDF fails on iOS Safari — not installed.
 - **CSV (stretch):** `papaparse` (MIT) — not installed; hold until needed.
 - **Testing:** `vitest` (dev) — unit tests for pure functions only (validators,
   link builders, totals). No UI test runner.
 - **PWA:** `vite-plugin-pwa`
-- **Hosting:** Cloudflare Pages or Firebase Hosting (free tier, static)
+- **Hosting:** Cloudflare Workers Builds (free tier, static assets) —
+  connected to GitHub repo `qualityCodeDump/sales-kit`.
+  - Live URL: `https://sales-kit.rahsut413.workers.dev`
+  - Build command: `bun run build`
+  - Deploy command: `npx wrangler deploy`
+  - Config: `wrangler.json` at repo root:
+    `assets.directory = "./dist"`,
+    `assets.not_found_handling = "single-page-application"`
+    (SPA fallback so `/tool/*` direct loads return `index.html`).
+  - Auto-deploy: enabled on push to `main`.
+  - Environment var: `NODE_VERSION=20` (Cloudflare build env).
+  - Cloudflare Access: OFF (public SEO site).
 - **Analytics:** Cloudflare Web Analytics or GA4 with PII explicitly disabled
 
 **Installed runtime deps (5 of 12 max):** react, react-dom, react-router-dom,
@@ -167,8 +178,8 @@ area → action buttons. Same card/border language as home.
 ## 7. Performance & PWA rules
 
 1. **Initial JS ≤ 150 KB gzipped.** LCP < 2.5s on 4G mid-range Android.
-   Current baseline (Day 4): **91.90 KB gzipped** initial JS.
-2. **PWA installable**, service worker precaches the shell; all tools work
+   Current baseline (Day 5/6): **92.24 KB gzipped** initial JS.
+2. **PWA installable**, service worker precaches the shell (31 entries); all tools work
    offline after first load. Offline indicator visible when disconnected.
 3. **QR generation and PDF/print off the critical path** (lazy, on demand).
    All tool routes must be lazy-loaded; never import tool code into the shell.
@@ -181,10 +192,14 @@ area → action buttons. Same card/border language as home.
    `box-shadow`, `filter`, or `backdrop-filter`. No external fonts, no icon
    libraries, no image assets — inline SVG only.
 7. **Bundle budget check:** run `npm run build` after each module; initial JS
-   must stay ≤150KB gzipped. Current chunks (Day 4): initial JS 91.90 KB gzipped ·
-   CSS 6.58 KB · lazy wa-link 4.11 KB · lazy upi-qr 3.53 KB · shared QRCanvas
-   (incl. qrcode) 11.11 KB · lazy schema/Dexie 33.22 KB · lazy Settings 3.87 KB.
-   Report delta vs baseline in every completion report.
+   must stay ≤150KB gzipped. Current chunks (Day 5/6): initial JS 92.24 KB ·
+   CSS 7.26 KB · business-card UI 5.03 KB · card PNG renderer 1.35 KB ·
+   vcard UI 3.60 KB · shared vcard pure 1.44 KB · qr-generator 4.87 KB ·
+   templates 3.92 KB · wa-link 4.76 KB · upi-qr 3.57 KB ·
+   QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
+   schema/Dexie 33.21 KB · Settings 3.90 KB. Tests: **60/60 passing (6 files)**.
+   PWA precache: **31 entries**. Every push to `main` auto-deploys to
+   Cloudflare Workers; verify direct loads of `/tool/<slug>` on prod URL after each deploy.
 8. **Shared data locality:** static reference data (e.g. built-in templates)
    lives in src/shared/ and may only be imported by lazy tool chunks. Tools
    that use it optionally (wa-link picker) must dynamic-import it on demand.
@@ -223,16 +238,20 @@ usable by keyboard.
 1. Shell + registry + storage + auto-capture — ✅ Day 1
 2. QR engine (`src/shared/QRCanvas.tsx` + `qrHelpers.ts`) — ✅ Day 3
 3. F1 UPI QR (with amount) — ✅ Day 3, device-tested by owner (G2)
-4. F2 WhatsApp link — ✅ Day 4, device-tested (part of G3)
-   F2 Template manager — ⏳ next (finishes G3 with F5)
-5. F5 General QR (text/URL/Wi-Fi/tel/mailto) + vCard
-6. F3 Lead/Follow-up Tracker (Today view, cadence, quick actions)
-7. F4 Quote Builder (print-to-PDF)
-8. F4 Invoice Builder + quote→invoice
-9. F6 Commission calculator
-10. F0.9 Export/Import JSON (Settings UI exists; verify full Dexie shape once
+4. F2 WhatsApp link — ✅ Day 4, device-tested
+   F2 Template manager (30 EN/HI built-ins + custom) — ✅ Day 5, verified
+   Deployment live (Cloudflare Workers) — ✅ Day 5
+5. F5 General QR — ✅ Day 5, device-verified
+   F5 vCard — ✅ Day 5, device-verified (+ bugfix & "Create Business Card" router-state handoff)
+6. F5b Business Card Generator (tool #10, 1600×1000 PNG with vCard QR) — ✅ Day 5/6
+   (accepts explicit vCard → Business Card router-state handoff; cleared on mount)
+7. F3 Lead/Follow-up Tracker (Today view, cadence, quick actions) — next (Days 6–8)
+8. F4 Quote Builder (print-to-PDF)
+9. F4 Invoice Builder + quote→invoice
+10. F6 Commission calculator
+11. F0.9 Export/Import JSON (Settings UI exists; verify full Dexie shape once
     leads/quotes exist)
-11. SEO pass + PWA + real-device test
+12. SEO pass + PWA + real-device test
 
 **Stretch (only if on track Day 12):** discount/margin calc, CSV lead import,
 receipt PDF, UTM builder, order-share message.

@@ -1,4 +1,4 @@
-# TOOLS.md — MVP manifest (9 tools)
+# TOOLS.md — MVP manifest (10 tools)
 
 | # | Name | Slug | Category | Icon | 1-line description | SEO keyword | SEO title | SEO description |
 |---|---|---|---|---|---|---|---|---|
@@ -11,6 +11,7 @@
 | 7 | Quote Builder | quote | Documents | file-text | Build and print professional quotes with auto totals | quote generator pdf free | Free Quote Generator — Print to PDF | Build quotes with line items, discounts, tax. Print to PDF. No signup. |
 | 8 | Invoice Builder | invoice | Documents | receipt | Create GST-ready invoices with auto numbering and PDF export | invoice generator free gst | Free Invoice Generator — GST Ready, PDF Export | Create GST invoices with auto numbering, totals, and PDF export. |
 | 9 | Commission Calculator | commission | Calculators | calculator | Calculate sales commissions with flat, tiered, and split structures | sales commission calculator | Sales Commission Calculator — Flat, Tiered, Split | Calculate sales commissions with flat, tiered, and quota-accelerator structures. |
+| 10 | Business Card Generator | business-card | QR & Identity | contact | Downloadable business card with vCard QR code | business card generator with qr code | Business Card Generator with QR Code — Free PNG Download | Create a printable business card with your vCard QR code. Download PNG, works offline, no signup. |
 
 ## Infrastructure modules (not tools)
 - App Shell — ✅ Day 1
@@ -23,13 +24,14 @@
 - [x] Shared QR modules — Day 3
 - [x] 1. UPI QR Generator — Day 3, device-tested
 - [x] 2. WhatsApp Link Generator — Day 4, device-tested
-- [ ] 3. Message Template Manager — next
-- [ ] 4. General QR Generator
-- [ ] 5. vCard Generator
-- [ ] 6. Lead & Follow-up Tracker
+- [x] 3. Message Template Manager — Day 5, verified (30 bilingual built-ins + custom)
+- [x] 4. General QR Generator — Day 5, device-verified (5 modes + recent strip)
+- [x] 5. vCard Generator — Day 5, device-verified (+ bugfix + Create Business Card action)
+- [ ] 6. Lead & Follow-up Tracker — next
 - [ ] 7. Quote Builder
 - [ ] 8. Invoice Builder
 - [ ] 9. Commission Calculator
+- [x] 10. Business Card Generator — Day 5/6 (1600×1000 PNG + vCard QR)
 - [ ] Export/Import JSON shape verification (once leads/quotes exist)
 - [ ] SEO pass (Day 13)
 
@@ -61,3 +63,92 @@
 - Device-verified by owner: link + QR work.
 - Note for templates tool: `applyTemplateVars` already exists in
   `src/tools/wa-link/wa.ts` — reuse or lift to shared if templates needs it.
+
+
+### 3. Message Template Manager (`templates`)
+- 30 built-in templates adapted from `specs/source/wa-templates-en.md`,
+  normalized to single-brace tokens (`{name}`, `{order_id}`, `{amount}`, etc.),
+  Button:/CTA: lines stripped.
+- Bilingual: `body_en` + `body_hi` (genuine Devanagari, identical tokens).
+  9 categories: Account, Payments, Orders, Shipping, Appointments, Travel,
+  Billing, Loyalty, Support.
+- Built-ins live statically in `src/shared/builtinTemplates.ts` (NOT seeded
+  into Dexie). `src/shared/templateVars.ts` holds dependency-free
+  `applyTemplateVars`; `src/shared/templateStore.ts` merges built-ins +
+  custom Dexie rows (`getAllTemplates()`), sorts custom by `updatedAt` desc.
+- Custom templates in existing `db.templates` (`{ id, name, body, createdAt,
+  updatedAt }`); `TemplateRecord` gained optional `name?`, `body?` (TS-only,
+  DB_VERSION stays 1, no migration).
+- Language pref `prefs.templatesLang` (`'en' | 'hi'`, default `'en'`) shared
+  between templates tool and wa-link picker.
+- `WaTemplatePicker.tsx` dynamically imports `templateStore` on open (no
+  static import; keeps wa-link chunk lean) and adds EN/हिं toggle.
+  `WaLinkTool.tsx` reads `location.state?.templateBody` on mount, prefills,
+  clears state with `replace: true`.
+- Built-ins are never imported by shell, registry, Home, Favorites, Settings.
+
+### 4. General QR (`qr-generator`)
+- 5 modes: Text, URL, Wi-Fi, Phone, Email — pure builders in `qr.ts`.
+- Wi-Fi escaping order: `\` first, then `;`, `,`, `:`, `"`.
+  Security None → `WIFI:T:nopass;S:<ssid>;;` (no `P:`);
+  blank password omits `P:`; `H:true` only when Hidden checked.
+- URL: keeps `http://`/`https://` as-is; else prepends `https://`; rejects
+  whitespace-only. No auto-detect for `mailto:`/`tel:` (dedicated modes).
+- Tel: strips all non-digits (incl. `+`), no 91 default; 3–15 digits.
+  `+91 98765 43210` → `tel:919876543210`.
+- Mailto: `to` unencoded (`@` literal); `subject`/`body` via
+  `encodeURIComponent`; empty params omitted.
+- Text: preserved as typed (no internal trim); rejects whitespace-only.
+- Size selector 256/512/1024 controls export only (default 1024); preview
+  responsive (~240px mobile, up to ~320px desktop), does not re-render.
+- `prefs.qrRecent`: max 5 total, dedupe by full payload. Stores full payload
+  locally (incl. Wi-Fi password) so reload works offline; label = SSID only
+  for Wi-Fi, never renders the password in the chip. Cleared by Settings →
+  Clear all data.
+- Phone mode reads `defaults['business'].phone` read-only (no write).
+- 13 Vitest tests in `src/tools/qr-generator/qr.test.ts`; 37/37 total pass.
+
+### 5. vCard (`vcard`)
+- RFC 2426 vCard 3.0 with CRLF (`\r\n`) endings and trailing CRLF; byte-identical
+  string for .vcf, QR payload, and Copy.
+- Escaping `\` first, then `\n`, `,`, `;`. `splitName`: last word family,
+  preceding words given (`Ram Mohan Kumar` → `N:Kumar;Ram Mohan;;;`).
+- Local `normalizeTel` (strip non-digits, 3–15 digits); `normalizeWebsite`
+  adds `https://`; basic email regex; `sanitizeFilename` lowercase hyphenated.
+- Prefill: NO prefill from `defaults['business']` or `prefs.lastVcard` on mount;
+  all 8 fields start empty with example placeholders (bugfix).
+- Recent: `prefs.vcardRecent` max 5, dedupe by full vCard string, label = full
+  name only; entries store structured `fields` snapshot so clicking a recent
+  chip fills all 8 fields including Full name (with `parseVcardFields` fallback).
+- Cross-tool action: "Create Business Card" button (same `hasErrors` gating as
+  submit) routes to `/tool/business-card` with router state `{ prefillFields }`
+  (all 8 trimmed fields incl. empty strings); Business Card clears state on mount;
+  no storage/defaults prefill.
+- 14 Vitest tests in `src/tools/vcard/vcard.test.ts` (incl. prefill helpers).
+
+### 10. Business Card Generator (`business-card`)
+- 1600×1000 (16:10) PNG export using `buildVCard(fields)` for byte-identical QR payload.
+- Single `computeCardLayout` source of truth in `src/tools/business-card/cardLayout.ts`
+  for both live preview (`<svg viewBox="0 0 1600 1000">` using `renderQrSvg`) and
+  canvas PNG export (no drift).
+- Layout: subtle light-gray topographic contours via shared `CARD_CONTOUR_PATHS`;
+  stacked uppercase 2-line name with trailing period (no ellipsis); `→` + job title
+  (omitted if blank); QR box `260×260` mid-right (`x=1216, y=350`, bracket right
+  edge `x=1500`) with rounded L-corner brackets; bottom-right `P.` / `M.` / address
+  right-aligned at `x=1500`, `bottomY=910` (blanks omitted); company NOT printed on card
+  (still encoded in vCard QR).
+- Accepts explicit navigation prefill only (`location.state.prefillFields`), populates
+  all 8 fields (showing inline errors if any optional field is invalid), and clears
+  router state immediately on mount. Zero prefill from `defaults['business']` or
+  `prefs.lastVcard`; no `captureDefaults` calls; no storage writes.
+- Lazy `./card` chunk (`1.35 KB` gzipped) dynamically imported only on Download/Share PNG.
+- 9 Vitest tests in `src/tools/business-card/card.test.ts`; 60/60 total pass.
+
+## Deployment
+- Live URL: https://sales-kit.rahsut413.workers.dev
+- Hosting: Cloudflare Workers Builds (auto-deploy on push to `main`)
+- Config: `wrangler.json` (`assets.directory = "./dist"`, SPA fallback)
+
+
+
+
