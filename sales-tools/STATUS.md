@@ -1,9 +1,9 @@
 # STATUS.md — session handoff
 
-**Last updated:** Day 5/6 (SEO + AI-accessibility pass)
+**Last updated:** Day 5/6 (7-fix corrective pass)
 
 ## Current milestone
-G3 ✅ + **Business Card Generator (#10) ✅** + **vCard handoff ✅** + **SEO & AI-accessibility pass ✅**.
+G3 ✅ + **Business Card Generator (#10) ✅** + **vCard handoff ✅** + **SEO & AI-accessibility pass ✅** + **8-issue & 7-fix corrective passes ✅**.
 Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
 
 ## Live deployment
@@ -37,13 +37,28 @@ Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
   + `FAQPage`), `sitemap.xml`, `robots.txt` (AI crawlers allowed), `llms.txt`,
   `_headers`, footer anchor links, and `wrangler.json` `drop-trailing-slash`.
 
+- Day 5/6: **8-issue safety & bugfix pass** — stale-output clearing across all 5
+  generators (`upi-qr`, `wa-link`, `qr-generator`, `vcard`, `business-card`),
+  optional UPI blank amount (`&am=` omitted), strict `normalizeWaPhone` (`+`, `00`,
+  trunk `0`, 8–15 digits), non-overwriting JSON import merge (`backupMerge.ts` +
+  `bulkAdd`, zero `bulkPut`), explicit Settings clear-all warning, and Business Card
+  long-address clamp (`520px`, ≤3 lines, `≥40px` clearance below QR brackets).
+
+- Day 5/6: **7-fix corrective pass** — restored WhatsApp `10–15` digit range with
+  `+`/`(0)`/`00`/per-country national length rules (restored original `wa.test.ts`
+  calls without `+`), removed Business Card 3-line clamp & ellipsis (shrink-to-fit
+  `38px → 14px`, `"Address too long"` overflow gate), restored live reactive QR on
+  Business Card (no Generate button; carve-out in RULES.md §5), and updated backup
+  merge to restore semantics for `defaults['business']` + `createdAt`/`updatedAt`
+  merge for `templates` (zero `bulkPut` in `src/storage/`).
+
 ## Current baseline
-- Tests: **60/60 passing** (8 upi + 7 wa + 9 templates + 13 qr + 14 vcard + 9 business-card)
-- Initial JS: **95.06 KB gzipped** (+2.82 KB vs 92.24 KB; budget ≤150 KB) · CSS: **7.49 KB gzipped** · PWA precache: **32 entries (620.17 KiB)**
-- Lazy chunks: toolSeoData 5.64 KB · business-card UI 5.03 KB · card PNG renderer 1.35 KB ·
-  vcard UI 3.60 KB · shared vcard pure 1.44 KB · qr-generator 4.87 KB · templates 3.92 KB ·
-  wa-link 4.75 KB · upi-qr 3.57 KB · QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
-  schema/Dexie 33.21 KB · Settings 3.99 KB
+- Tests: **69/69 passing** (9 upi + 8 wa + 9 templates + 13 qr + 14 vcard + 11 business-card + 5 backupMerge)
+- Initial JS: **95.06 KB gzipped** (+0.00 KB vs 95.06 KB; budget ≤150 KB) · CSS: **7.50 KB gzipped** · PWA precache: **32 entries (625.46 KiB)**
+- Lazy chunks: toolSeoData 5.64 KB · business-card UI 5.37 KB · card PNG renderer 1.35 KB ·
+  vcard UI 3.58 KB · shared vcard pure 1.44 KB · qr-generator 5.16 KB · templates 3.92 KB ·
+  wa-link 4.90 KB · upi-qr 3.68 KB · QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
+  schema/Dexie 33.21 KB · Settings 4.99 KB
 
 ## Tools status
 - [x] 1. UPI QR Generator

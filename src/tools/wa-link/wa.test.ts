@@ -1,21 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { applyTemplateVars, buildWaLink, normalizePhone } from './wa';
+import { applyTemplateVars, buildWaLink, normalizePhone, normalizeWaPhone } from './wa';
 
-describe('normalizePhone', () => {
-  it('strips spaces/dashes and prepends 91 when no + present for 10-digit numbers', () => {
+describe('normalizeWaPhone', () => {
+  it('handles India national, already-prefixed, and leading-0 numbers without double-prefixing', () => {
+    expect(normalizeWaPhone('9876543210', '91')).toBe('919876543210');
+    expect(normalizeWaPhone('919876543210', '91')).toBe('919876543210');
+    expect(normalizeWaPhone('98765 43210', '91')).toBe('919876543210');
+    expect(normalizeWaPhone('98765-43210', '91')).toBe('919876543210');
+    expect(normalizeWaPhone('09876543210', '91')).toBe('919876543210');
     expect(normalizePhone('98765 43210')).toBe('919876543210');
-    expect(normalizePhone('98765-43210')).toBe('919876543210');
   });
 
-  it('preserves leading + international numbers without double-prefixing', () => {
-    expect(normalizePhone('+919876543210')).toBe('919876543210');
-    expect(normalizePhone('+1 (415) 555-0100')).toBe('14155550100');
+  it('handles UAE, SG, AU, and UK national lengths and trunk zeros', () => {
+    expect(normalizeWaPhone('0501234567', '971')).toBe('971501234567');
+    expect(normalizeWaPhone('12345678', '971')).toBe('97112345678');
+    expect(normalizeWaPhone('12345678', '65')).toBe('6512345678');
+    expect(normalizeWaPhone('0412 345 678', '61')).toBe('61412345678');
+    expect(normalizeWaPhone('07700 900123', '44')).toBe('447700900123');
+    expect(normalizeWaPhone('4155550100', '1')).toBe('14155550100');
   });
 
-  it('rejects too-short and too-long numbers', () => {
-    expect(normalizePhone('123')).toBeNull();
-    expect(normalizePhone('')).toBeNull();
-    expect(normalizePhone('1234567890123456')).toBeNull();
+  it('handles +, (0), and 00 international numbers without adding a country code', () => {
+    expect(normalizeWaPhone('+919876543210', '91')).toBe('919876543210');
+    expect(normalizeWaPhone('+44 (0) 20 7946 0958', '91')).toBe('442079460958');
+    expect(normalizeWaPhone('+1 (415) 555-0100', '91')).toBe('14155550100');
+    expect(normalizeWaPhone('+65 1234 5678', '91')).toBe('6512345678');
+    expect(normalizeWaPhone('0065 1234 5678', '91')).toBe('6512345678');
+    expect(normalizeWaPhone('00 44 7700 900123', '91')).toBe('447700900123');
+  });
+
+  it('enforces final 10–15 digit range and rejects empty/invalid inputs', () => {
+    expect(normalizeWaPhone('', '91')).toBeNull();
+    expect(normalizeWaPhone('   ', '91')).toBeNull();
+    expect(normalizeWaPhone('123', '91')).toBeNull();
+    expect(normalizeWaPhone('0000', '91')).toBeNull();
+    expect(normalizeWaPhone('+123456789', '91')).toBeNull();
+    expect(normalizeWaPhone('123456789', '91')).toBeNull();
+    expect(normalizeWaPhone('1234567890123456', '91')).toBeNull();
   });
 });
 

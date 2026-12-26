@@ -29,8 +29,8 @@
 ## Settings screen (`/settings`)
 - Business details form (`defaults['business']`: businessName, phone, vpa, gstin, address — all optional, ✎ edit, no forced setup)
 - Export JSON (Dexie defaults + all `prefs.*`)
-- Import JSON (validates `DB_VERSION`, merges)
-- Clear all data (typed confirm — wipes Dexie + localStorage)
+- Import JSON (validates `DB_VERSION`; non-overwriting multi-row `bulkAdd` via `backupMerge.ts`; `defaults['business']` restore semantics — non-empty backup replaces local, empty leaves local untouched; `templates` match by `createdAt` keeping newer `updatedAt`; `recentPayees` dedupe by `vpa`, cap 5)
+- Clear all data (typed confirm explicitly listing business details, leads, quotes, invoices, custom message templates, recent payees and numbers, and preferences; cannot be undone)
 - "Your data stays on this device" note
 - Toast confirmations + 5s delete undo where applicable
 
@@ -49,7 +49,7 @@
 - Zero `backdrop-blur`, zero `dark:`, zero `any`, zero `innerHTML`
 - All files ≤ 295 lines
 - `tsc --noEmit`, `NODE_ENV=production npm run build`, and `scripts/prerender.mjs` pass
-- Initial JS: **95.06 KB gzipped** · CSS: **7.49 KB gzipped** · lazy toolSeoData chunk: 5.64 KB · lazy Settings chunk: 3.99 KB · lazy Dexie schema chunk: 33.21 KB gzipped · 32 PWA precache entries (620.17 KiB)
+- Initial JS: **95.06 KB gzipped** · CSS: **7.50 KB gzipped** · lazy toolSeoData chunk: 5.64 KB · lazy Settings chunk: 4.99 KB · lazy Dexie schema chunk: 33.21 KB gzipped · 32 PWA precache entries (625.46 KiB)
 
 ## Out of scope
 - Any tool functionality, auth, onboarding, theme toggle

@@ -75,6 +75,7 @@ export function UpiQrTool() {
     setVpa(payee.vpa);
     setPrefilled((prev) => ({ ...prev, name: false, vpa: false }));
     setTouched((prev) => ({ ...prev, name: false, vpa: false }));
+    setGenerated(null);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -155,6 +156,7 @@ export function UpiQrTool() {
             onChange={(event) => {
               setName(event.target.value);
               if (prefilled.name) setPrefilled((prev) => ({ ...prev, name: false }));
+              setGenerated(null);
             }}
             onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
             placeholder="e.g. Ram & Sons"
@@ -187,6 +189,7 @@ export function UpiQrTool() {
             onChange={(event) => {
               setVpa(event.target.value);
               if (prefilled.vpa) setPrefilled((prev) => ({ ...prev, vpa: false }));
+              setGenerated(null);
             }}
             onBlur={() => setTouched((prev) => ({ ...prev, vpa: true }))}
             placeholder="merchant@okaxis"
@@ -202,16 +205,19 @@ export function UpiQrTool() {
 
         <div>
           <label htmlFor="upi-amount" className="block text-sm font-semibold text-slate-900">
-            Amount (₹)
+            Amount (₹) <span className="font-normal text-slate-500">(optional)</span>
           </label>
           <input
             id="upi-amount"
             type="text"
             inputMode="decimal"
             value={amount}
-            onChange={(event) => setAmount(event.target.value)}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setGenerated(null);
+            }}
             onBlur={() => setTouched((prev) => ({ ...prev, amount: true }))}
-            placeholder="e.g. 500 or 249.50"
+            placeholder="Leave blank so payer enters amount"
             aria-invalid={touched.amount && Boolean(errors.amount)}
             className={inputClass}
           />
@@ -238,6 +244,7 @@ export function UpiQrTool() {
             onChange={(event) => {
               setNote(event.target.value);
               if (prefilled.note) setPrefilled((prev) => ({ ...prev, note: false }));
+              setGenerated(null);
             }}
             placeholder="e.g. Invoice #104"
             className={inputClass}

@@ -17,15 +17,16 @@
 - **Inputs:**
   - Payee name · text · **required** (trimmed, non-empty per NPCI spec) · pre-fill from `defaults['business'].businessName`
   - UPI ID (VPA) · text · **required** · regex `^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$` · pre-fill from `defaults['business'].vpa`
-  - Amount (₹) · number · **required** · > 0, max 2 decimals; reject empty, 0, negative, >2 decimals; serialized with exactly 2 decimals (`10 → "10.00"`)
+  - Amount (₹) · number · **optional** · blank allowed (open amount); if non-empty, > 0 and max 2 decimals; reject 0, negative, >2 decimals; serialized with exactly 2 decimals (`10 → "10.00"`)
   - Note / transaction ref · text · optional · last value remembered in `prefs.upiNote`
   - Recent payees picker: one-tap fill from `recentPayees` (last 5)
 
 - **Outputs:**
-  - Payment link:
-    - With note: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR&tn={note}`
-    - Without note: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR` (omit `&tn=` entirely)
-    - `pn` and `tn` URL-encoded via `encodeURIComponent`; `am` formatted to 2 decimals
+  - Payment link (exact param order `pa, pn, [am], cu=INR, [tn]`):
+    - With amount & note: `upi://pay?pa={vpa}&pn={name}&am={amount}&cu=INR&tn={note}`
+    - Blank amount omits `&am=` completely (payer enters amount)
+    - Blank note omits `&tn=` entirely
+    - `pn` and `tn` URL-encoded via `encodeURIComponent`; non-empty `am` formatted to 2 decimals
   - QR preview rendered via shared `QRCanvas`
   - Actions: Download PNG (1024px) · Download SVG · Copy link · Share (Web Share API, link text) · Open in UPI app (anchor `href`)
   - Visible disclaimer: *"This app only builds a payment link; it does not process money."*
@@ -50,8 +51,9 @@
   - Payment processing, payment status checks, QR scanning, split payments, custom UPI app chooser UI beyond anchor link, auth/backend, image-file sharing via Web Share (link share is enough)
 
 - **Acceptance criteria:**
-  - [x] Submit disabled until Payee name + VPA + amount valid; inline errors are human-readable
-  - [x] Generated link matches `upi://pay?pa=&pn=&am=&cu=INR&tn=` order exactly with note, and omits `&tn=` when blank (unit tested)
+  - [x] Submit disabled until Payee name + VPA valid (amount optional; non-empty amount validates > 0, max 2 decimals); inline errors are human-readable
+  - [x] Any edit or recent chip click clears generated output until regenerated
+  - [x] Generated link matches `pa, pn, [am], cu=INR, [tn]` order exactly; omits `&am=` when blank and `&tn=` when blank (unit tested)
   - [x] `pn` and `tn` URL-encoded correctly (spaces, `&`, `#`) and `am` formatted to 2 decimals (unit tested)
   - [x] Pre-fill name + VPA from defaults on 2nd visit with subtle hint; edit clears hint
   - [x] First submit captures businessName + vpa into defaults **only if empty**; always writes to `recentPayees`
@@ -67,12 +69,12 @@
   - [ ] Works fully offline after first load — *unverified over HTTPS on real device (defer to G7)*
   - [x] Other 8 registry entries untouched (still placeholders)
 
-- **Regression tests (`src/tools/upi-qr/upi.test.ts` — 8/8 passing):**
+- **Regression tests (`src/tools/upi-qr/upi.test.ts` — 9/9 passing):**
   - VPA regex accepts `a@b`, `name.last@bank`; rejects `a@`, `@b`, `a b@c`, empty
-  - Amount accepts `10`, `10.5`, `999.99`; rejects `0`, `-1`, `10.555`, empty
+  - Amount accepts `10`, `10.5`, `999.99`; rejects `0`, `-1`, `10.555`, empty (`isValidAmount`); `validateUpiForm` allows blank/whitespace amount
   - Payee name rejects empty and whitespace-only
-  - Amount serialization pins `10 → "10.00"`, `10.5 → "10.50"`, `999.99 → "999.99"`
-  - `buildUpiLink({ vpa, name, amount, note })` returns exact param order `pa=&pn=&am=&cu=INR&tn=`
-  - Blank / whitespace note omits `&tn=` with no trailing `&` and no `tn=` substring
+  - Amount serialization pins `10 → "10.00"`, `10.5 → "10.50"`, `999.99 → "999.99"`, `"" → ""`
+  - `buildUpiLink({ vpa, name, amount, note })` returns exact param order `pa=&pn=&[am=]&cu=INR&[tn=]`
+  - Blank / whitespace amount omits `&am=`; blank / whitespace note omits `&tn=` with no trailing `&`
   - Encoding: name `"Ram & Sons"` → `pn=Ram%20%26%20Sons`, note `"Order #7 & tip"` → `tn=Order%20%237%20%26%20tip`
   - `QRCanvas` smoke test: renders non-empty SVG output for a sample string

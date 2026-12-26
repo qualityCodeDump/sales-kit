@@ -38,21 +38,30 @@
 ## Locked per-tool decisions
 
 ### 1. UPI QR (`upi-qr`)
+- Amount is **optional**; Payee name + VPA gate submit. Blank amount omits `&am=`
+  (`pa, pn, [am], cu=INR, [tn]`). Non-empty amount must be > 0, max 2 decimals (`10 → "10.00"`).
 - Blank note omits `&tn=` entirely (no trailing `&`).
 - Payee name is required (`pn` mandatory per NPCI UPI link spec).
-- Amount serialized with exactly 2 decimals (`10` → `10.00`).
+- Any input edit or recent payee chip click clears generated output until regenerated.
 - `captureDefaults` writes only empty fields; never overwrites saved profile.
 - Registry `seo.h1` updated to `UPI QR Code Generator`.
 - Recent payees: dedupe by VPA, keep last 5; last note in `prefs.upiNote`.
-- 8 Vitest tests in `src/tools/upi-qr/upi.test.ts`.
+- 9 Vitest tests in `src/tools/upi-qr/upi.test.ts`.
 - Device-verified by owner: link opens UPI apps correctly with amount.
 
 ### 2. WhatsApp Link (`wa-link`)
-- Phone normalization: strips spaces/dashes, prepends `91` when no leading `+`;
-  rejects <10 or >15 digits.
+- Phone normalization (`normalizeWaPhone`): starts with `+` → remove `(0)` and
+  non-digits (no prefix); starts with `00` → strip `00` and non-digits (no prefix);
+  national numbers strip non-digits and leading zeros and prepend selected country
+  code only on valid national length (`91`/`1`/`44` = 10, `971` = 8 or 9, `65` = 8,
+  `61` = 9); final range **10–15 digits** (`normalizePhone` alias).
+- `WaLinkTool` passes `+${phoneCheck.digits}` to `buildWaLink` so no second country
+  code is added.
+- Any edit to phone, message, country selector, template picker, merge vars,
+  recent chip, or prefill clears generated output (and collapses QR) until regenerated.
 - Blank message omits `?text=`; link is `https://wa.me/<digits>`.
 - Encoding via `encodeURIComponent` (%20, %26, %23 verified).
-- `buildWaLink({ digits, message })` pure function; 7 Vitest tests.
+- `buildWaLink({ digits, message })` pure function; 8 Vitest tests.
 - Recent numbers: `prefs.recentWaNumbers`, dedupe by digits, keep last 5.
 - Default country code in `prefs.waDefaultCountry` ("91").
 - Pre-fill from `defaults['business'].phone` (read-only; never overwrites).
@@ -105,8 +114,9 @@
   locally (incl. Wi-Fi password) so reload works offline; label = SSID only
   for Wi-Fi, never renders the password in the chip. Cleared by Settings →
   Clear all data.
+- Any mode, field, export size, or recent chip change clears generated output until regenerated (recent chip parses payload back into form fields).
 - Phone mode reads `defaults['business'].phone` read-only (no write).
-- 13 Vitest tests in `src/tools/qr-generator/qr.test.ts`; 37/37 total pass.
+- 13 Vitest tests in `src/tools/qr-generator/qr.test.ts`.
 
 ### 5. vCard (`vcard`)
 - RFC 2426 vCard 3.0 with CRLF (`\r\n`) endings and trailing CRLF; byte-identical
@@ -124,25 +134,36 @@
   submit) routes to `/tool/business-card` with router state `{ prefillFields }`
   (all 8 trimmed fields incl. empty strings); Business Card clears state on mount;
   no storage/defaults prefill.
+- Any field edit or recent chip click clears generated output until regenerated (recent chip still populates all 8 fields).
 - 14 Vitest tests in `src/tools/vcard/vcard.test.ts` (incl. prefill helpers).
 
 ### 10. Business Card Generator (`business-card`)
 - 1600×1000 (16:10) PNG export using `buildVCard(fields)` for byte-identical QR payload.
+- **Live reactive QR** derived via `useMemo` from valid form fields (no Generate
+  button; carve-out in RULES.md §5). Actions enabled whenever valid and address fits;
+  placeholder shown when Full name empty/invalid or address overflows.
 - Single `computeCardLayout` source of truth in `src/tools/business-card/cardLayout.ts`
-  for both live preview (`<svg viewBox="0 0 1600 1000">` using `renderQrSvg`) and
-  canvas PNG export (no drift).
+  (contact shrink-to-fit in `cardContact.ts`) for both live preview
+  (`<svg viewBox="0 0 1600 1000">` using `renderQrSvg`) and canvas PNG export (no drift).
 - Layout: subtle light-gray topographic contours via shared `CARD_CONTOUR_PATHS`;
   stacked uppercase 2-line name with trailing period (no ellipsis); `→` + job title
   (omitted if blank); QR box `260×260` mid-right (`x=1216, y=350`, bracket right
   edge `x=1500`) with rounded L-corner brackets; bottom-right `P.` / `M.` / address
-  right-aligned at `x=1500`, `bottomY=910` (blanks omitted); company NOT printed on card
-  (still encoded in vCard QR).
+  right-aligned at `x=1500` (100px margin), `bottomY=910`, `maxWidth=520px`, font
+  shrinks `38px → 14px` with no line cap and no ellipsis, guaranteed `≥40px` clearance
+  below QR brackets (`"Address too long"` + disabled actions if still overflowing at `14px`);
+  company NOT printed on card (still encoded in vCard QR).
 - Accepts explicit navigation prefill only (`location.state.prefillFields`), populates
-  all 8 fields (showing inline errors if any optional field is invalid), and clears
-  router state immediately on mount. Zero prefill from `defaults['business']` or
-  `prefs.lastVcard`; no `captureDefaults` calls; no storage writes.
+  all 8 fields (live QR updates automatically), and clears router state on mount.
+  Zero prefill from `defaults['business']` or `prefs.lastVcard`; no storage writes.
 - Lazy `./card` chunk (`1.35 KB` gzipped) dynamically imported only on Download/Share PNG.
-- 9 Vitest tests in `src/tools/business-card/card.test.ts`; 60/60 total pass.
+- 11 Vitest tests in `src/tools/business-card/card.test.ts`; 69/69 total pass (incl. 5 `backupMerge` tests).
+
+### Backup merge (`src/storage/backupMerge.ts`)
+- `defaults['business']`: restore semantics (non-empty backup replaces local; empty/missing leaves local untouched).
+- `templates`: match by `createdAt`, keep newer `updatedAt`, add unmatched rows via `bulkAdd` (no `name+body` dedupe).
+- `recentPayees`: dedupe by lowercase `vpa`, keep newer `lastUsedAt`, cap 5.
+- Zero `bulkPut` calls anywhere in `src/storage/`.
 
 ## SEO & Indexability
 - Built tools (**indexable** with canonical, `sitemap.xml`, JSON-LD, About/How-to/FAQ):

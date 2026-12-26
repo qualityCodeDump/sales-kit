@@ -4,7 +4,7 @@ const AMOUNT_REGEX = /^\d+(\.\d{1,2})?$/;
 export interface UpiLinkInput {
   vpa: string;
   name: string;
-  amount: string | number;
+  amount?: string | number;
   note?: string;
 }
 
@@ -31,10 +31,12 @@ export function isValidAmount(amount: string | number): boolean {
   return Number.isFinite(value) && value > 0;
 }
 
-export function formatUpiAmount(amount: string | number): string {
+export function formatUpiAmount(amount?: string | number): string {
+  if (amount === undefined || amount === null) return '';
   const raw = typeof amount === 'number' ? String(amount) : amount.trim();
+  if (!raw) return '';
   const value = Number(raw);
-  return value.toFixed(2);
+  return Number.isFinite(value) ? value.toFixed(2) : '';
 }
 
 export function validateUpiForm(fields: {
@@ -51,20 +53,21 @@ export function validateUpiForm(fields: {
   } else if (!isValidVpa(fields.vpa)) {
     errors.vpa = 'Use a valid UPI ID format (e.g. name@okaxis).';
   }
-  if (!fields.amount.trim()) {
-    errors.amount = 'Enter an amount greater than ₹0.';
-  } else if (!AMOUNT_REGEX.test(fields.amount.trim())) {
-    errors.amount = 'Enter a positive number with up to 2 decimal places.';
-  } else if (Number(fields.amount.trim()) <= 0) {
-    errors.amount = 'Amount must be greater than ₹0.';
+  const rawAmount = fields.amount.trim();
+  if (rawAmount) {
+    if (!AMOUNT_REGEX.test(rawAmount)) {
+      errors.amount = 'Enter a positive number with up to 2 decimal places.';
+    } else if (Number(rawAmount) <= 0) {
+      errors.amount = 'Amount must be greater than ₹0.';
+    }
   }
   return errors;
 }
 
 /**
  * Builds an NPCI-compatible UPI intent link with exact param order:
- * - With note:    upi://pay?pa=...&pn=...&am=...&cu=INR&tn=...
- * - Without note: upi://pay?pa=...&pn=...&am=...&cu=INR
+ *   pa, pn, [am], cu=INR, [tn]
+ * Blank amount omits &am= (open amount); blank note omits &tn=.
  */
 export function buildUpiLink({ vpa, name, amount, note }: UpiLinkInput): string {
   const cleanVpa = vpa.trim();
@@ -72,10 +75,11 @@ export function buildUpiLink({ vpa, name, amount, note }: UpiLinkInput): string 
   const cleanAmount = formatUpiAmount(amount);
   const cleanNote = (note ?? '').trim();
 
+  const amountPart = cleanAmount.length > 0 ? `&am=${cleanAmount}` : '';
   const base =
     `upi://pay?pa=${cleanVpa}` +
     `&pn=${encodeURIComponent(cleanName)}` +
-    `&am=${cleanAmount}` +
+    amountPart +
     `&cu=INR`;
 
   if (cleanNote.length > 0) {

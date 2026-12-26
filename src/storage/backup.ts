@@ -1,3 +1,9 @@
+import {
+  planAppendRecords,
+  planDefaultsMerge,
+  planRecentPayeesMerge,
+  planTemplateImports,
+} from './backupMerge';
 import { clearAllPrefs, getAllPrefEntries, mergePrefEntries } from './prefs';
 import {
   DB_VERSION,
@@ -53,7 +59,9 @@ export async function exportAllData(): Promise<ExportPayload> {
   };
 }
 
-export async function importAllData(rawText: string): Promise<{ defaultsCount: number; prefsCount: number }> {
+export async function importAllData(
+  rawText: string
+): Promise<{ defaultsCount: number; prefsCount: number }> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -82,16 +90,59 @@ export async function importAllData(rawText: string): Promise<{ defaultsCount: n
     (row) => isObjectRecord(row) && typeof row.vpa === 'string'
   );
 
+  let mergedDefaultsCount = 0;
+
   await db.transaction(
     'rw',
     [db.defaults, db.leads, db.quotes, db.invoices, db.templates, db.recentPayees],
     async () => {
-      if (defaults.length > 0) await db.defaults.bulkPut(defaults);
-      if (leads.length > 0) await db.leads.bulkPut(leads);
-      if (quotes.length > 0) await db.quotes.bulkPut(quotes);
-      if (invoices.length > 0) await db.invoices.bulkPut(invoices);
-      if (templates.length > 0) await db.templates.bulkPut(templates);
-      if (recentPayees.length > 0) await db.recentPayees.bulkPut(recentPayees);
+      const [
+        existingBusiness,
+        existingLeads,
+        existingQuotes,
+        existingInvoices,
+        existingTemplates,
+        existingPayees,
+      ] = await Promise.all([
+        db.defaults.get('business'),
+        db.leads.toArray(),
+        db.quotes.toArray(),
+        db.invoices.toArray(),
+        db.templates.toArray(),
+        db.recentPayees.toArray(),
+      ]);
+
+      const incomingBusiness = defaults.find((row) => row.key === 'business');
+      const mergedBusiness = planDefaultsMerge(existingBusiness, incomingBusiness);
+      if (mergedBusiness) {
+        await db.defaults.put(mergedBusiness);
+        mergedDefaultsCount = 1;
+      }
+
+      const leadsToAdd = planAppendRecords(existingLeads, leads);
+      if (leadsToAdd.length > 0) await db.leads.bulkAdd(leadsToAdd);
+
+      const quotesToAdd = planAppendRecords(existingQuotes, quotes);
+      if (quotesToAdd.length > 0) await db.quotes.bulkAdd(quotesToAdd);
+
+      const invoicesToAdd = planAppendRecords(existingInvoices, invoices);
+      if (invoicesToAdd.length > 0) await db.invoices.bulkAdd(invoicesToAdd);
+
+      const templatesPlan = planTemplateImports(existingTemplates, templates);
+      if (templatesPlan.toDeleteIds.length > 0) {
+        await db.templates.bulkDelete(templatesPlan.toDeleteIds);
+      }
+      if (templatesPlan.toAdd.length > 0) {
+        await db.templates.bulkAdd(templatesPlan.toAdd);
+      }
+
+      const payeesPlan = planRecentPayeesMerge(existingPayees, recentPayees);
+      if (payeesPlan.toDeleteIds.length > 0) {
+        await db.recentPayees.bulkDelete(payeesPlan.toDeleteIds);
+      }
+      if (payeesPlan.toAdd.length > 0) {
+        await db.recentPayees.bulkAdd(payeesPlan.toAdd);
+      }
     }
   );
 
@@ -107,7 +158,7 @@ export async function importAllData(rawText: string): Promise<{ defaultsCount: n
     mergePrefEntries(stringPrefs);
   }
 
-  return { defaultsCount: defaults.length, prefsCount };
+  return { defaultsCount: mergedDefaultsCount, prefsCount };
 }
 
 export async function clearAllData(): Promise<void> {

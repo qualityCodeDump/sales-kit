@@ -180,7 +180,7 @@ export async function renderBusinessCardBlob(input: VcardInput): Promise<Blob> {
   if (layout.contact.lines.length > 0) {
     let contactSize = layout.contact.fontSize;
     ctx.font = `500 ${contactSize}px ${fontStack}`;
-    while (contactSize > 26) {
+    while (contactSize > 14) {
       const overflows = layout.contact.lines.some(
         (line) => ctx.measureText(line.text).width > layout.contact.maxWidth
       );

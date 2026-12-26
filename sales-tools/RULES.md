@@ -123,6 +123,14 @@ any AI output. Hold `jspdf` and `papaparse` until the tool that needs each.
 6. **Destructive actions confirm. Deletes offer 5s undo toast.**
 7. **Dark mode** via `prefers-color-scheme`; no theme toggle required for v1.
 8. **No hover-only affordances.** Everything works on touch.
+9. **Stale-output safety (Generate-button tools).** Any edit to an input, mode
+   tab, country code selector, export size, template picker, merge variable,
+   recent chip, or navigation prefill immediately clears generated output and
+   disables output actions until the user clicks Generate again. No
+   auto-regenerate. Live-preview tools (Business Card Generator) derive output
+   reactively from current fields; they do not have a separate Generate step.
+   The rule applies only to tools that show a Generate button (UPI QR, WhatsApp
+   Link, General QR, vCard).
 
 ---
 
@@ -167,11 +175,20 @@ area → action buttons. Same card/border language as home.
    screen: "Your data stays on this device."
 2. **Export/Import JSON is a MUST** (F0.9) — it is the only backup story until
    signup exists. Unmissable button in Settings; soft nudge after ~20 records.
-3. **Clear-all-data** requires typed confirmation.
+3. **Clear-all-data** requires typed confirmation and explicitly lists every
+   deleted category (business details, leads, quotes, invoices, custom message
+   templates, recent payees and numbers, and preferences; cannot be undone).
 4. **Honest copy:** warn that clearing browser data, private mode, or switching
    devices loses data. Do not hide this.
 5. **Payment tools show a disclaimer:** the app only builds payment intent
    links (`upi://pay?...`); it does not process, hold, or verify money.
+6. **Non-overwriting JSON import merge:** `src/storage/backup.ts` uses pure
+   planners (`src/storage/backupMerge.ts`) and `bulkAdd` with colliding IDs
+   stripped — never `bulkPut` on multi-row tables. `defaults['business']` uses
+   restore semantics (non-empty backup values replace local; empty/missing leave
+   local untouched; single-row `put`); `templates` match by `createdAt` and keep
+   the newer `updatedAt` (unmatched rows added via `bulkAdd`); `recentPayees`
+   merge by lowercase `vpa` (keep newer `lastUsedAt`, cap 5).
 
 ---
 
@@ -179,7 +196,7 @@ area → action buttons. Same card/border language as home.
 
 1. **Initial JS ≤ 150 KB gzipped.** LCP < 2.5s on 4G mid-range Android.
    Current baseline (Day 5/6 SEO pass): **95.06 KB gzipped** initial JS.
-2. **PWA installable**, service worker precaches the shell (32 entries, 620.17 KiB); all tools work
+2. **PWA installable**, service worker precaches the shell (32 entries, 625.46 KiB); all tools work
    offline after first load. Offline indicator visible when disconnected.
 3. **QR generation and PDF/print off the critical path** (lazy, on demand).
    All tool routes must be lazy-loaded; never import tool code into the shell.
@@ -192,13 +209,13 @@ area → action buttons. Same card/border language as home.
    `box-shadow`, `filter`, or `backdrop-filter`. No external fonts, no icon
    libraries, no image assets — inline SVG only.
 7. **Bundle budget check:** run `npm run build` after each module; initial JS
-   must stay ≤150KB gzipped. Current chunks (Day 5/6 SEO pass): initial JS 95.06 KB ·
-   CSS 7.49 KB · lazy toolSeoData 5.64 KB · business-card UI 5.03 KB ·
-   card PNG renderer 1.35 KB · vcard UI 3.60 KB · shared vcard pure 1.44 KB ·
-   qr-generator 4.87 KB · templates 3.92 KB · wa-link 4.75 KB · upi-qr 3.57 KB ·
+   must stay ≤150KB gzipped. Current chunks (7-fix corrective pass): initial JS 95.06 KB ·
+   CSS 7.50 KB · lazy toolSeoData 5.64 KB · business-card UI 5.37 KB ·
+   card PNG renderer 1.35 KB · vcard UI 3.58 KB · shared vcard pure 1.44 KB ·
+   qr-generator 5.16 KB · templates 3.92 KB · wa-link 4.90 KB · upi-qr 3.68 KB ·
    QRCanvas/qrHelpers 11.29 KB · templateStore 6.56 KB ·
-   schema/Dexie 33.21 KB · Settings 3.99 KB. Tests: **60/60 passing (6 files)**.
-   PWA precache: **32 entries (620.17 KiB)**. Build runs zero-dep Vite SSR
+   schema/Dexie 33.21 KB · Settings 4.99 KB. Tests: **69/69 passing (7 files)**.
+   PWA precache: **32 entries (625.46 KiB)**. Build runs zero-dep Vite SSR
    prerender (`scripts/prerender.mjs`) for 13 routes + `sitemap.xml` +
    `robots.txt` + `llms.txt` using configurable `SITE_URL` env (default
    `https://sales-kit.rahsut413.workers.dev`). Every push to `main` auto-deploys

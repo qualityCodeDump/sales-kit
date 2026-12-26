@@ -16,6 +16,15 @@ export const DEFAULT_COUNTRY_CODE = '91';
 export const MIN_PHONE_DIGITS = 10;
 export const MAX_PHONE_DIGITS = 15;
 
+const NATIONAL_LENGTHS_BY_COUNTRY: Record<string, number[]> = {
+  '91': [10],
+  '1': [10],
+  '44': [10],
+  '971': [8, 9],
+  '65': [8],
+  '61': [9],
+};
+
 export interface NormalizePhoneResult {
   valid: boolean;
   digits: string;
@@ -24,41 +33,53 @@ export interface NormalizePhoneResult {
 
 /**
  * Normalizes a phone string to digits-only with country code for wa.me URLs:
- * - Strips spaces, dashes, parentheses, and other punctuation.
- * - Leading '+' uses the entered international digits as-is.
- * - Without '+', prepends defaultCountry when 10 local digits are entered.
- * - Valid range: 10–15 digits total.
+ * 1. Starts with '+'  -> remove '(0)' and non-digits; add no country code.
+ * 2. Starts with '00' -> remove leading '00' and non-digits; add no country code.
+ * 3. Otherwise        -> remove non-digits and leading zeros; prepend selectedCountryDigits
+ *                        ONLY if remaining length matches that country's national length.
+ * Final result must be 10–15 digits.
  */
-export function normalizePhone(
+export function normalizeWaPhone(
   raw: string,
-  defaultCountry: string = DEFAULT_COUNTRY_CODE
+  selectedCountryDigits: string = DEFAULT_COUNTRY_CODE
 ): string | null {
-  const result = validateWaPhone(raw, defaultCountry);
+  const result = validateWaPhone(raw, selectedCountryDigits);
   return result.valid ? result.digits : null;
 }
 
+export const normalizePhone = normalizeWaPhone;
+
 export function validateWaPhone(
   raw: string,
-  defaultCountry: string = DEFAULT_COUNTRY_CODE
+  selectedCountryDigits: string = DEFAULT_COUNTRY_CODE
 ): NormalizePhoneResult {
   const trimmed = raw.trim();
   if (!trimmed) {
     return { valid: false, digits: '', error: 'Enter a phone number.' };
   }
 
-  const hasPlus = trimmed.startsWith('+');
-  const rawDigits = trimmed.replace(/\D/g, '');
-  const cleanCountry = defaultCountry.replace(/\D/g, '') || DEFAULT_COUNTRY_CODE;
+  const cleanCountry = selectedCountryDigits.replace(/\D/g, '') || DEFAULT_COUNTRY_CODE;
+  let digits = '';
 
-  if (!rawDigits) {
-    return { valid: false, digits: '', error: 'Enter a valid phone number.' };
+  if (trimmed.startsWith('+')) {
+    digits = trimmed.replace(/\(0\)/g, '').replace(/\D/g, '');
+  } else if (trimmed.replace(/[ \-().]/g, '').startsWith('00')) {
+    digits = trimmed.replace(/[ \-().]/g, '').slice(2).replace(/\D/g, '');
+  } else {
+    const localDigits = trimmed.replace(/\D/g, '').replace(/^0+/, '');
+    if (!localDigits) {
+      return { valid: false, digits: '', error: 'Enter a valid phone number.' };
+    }
+    const allowedLengths = NATIONAL_LENGTHS_BY_COUNTRY[cleanCountry];
+    digits =
+      allowedLengths && allowedLengths.includes(localDigits.length)
+        ? `${cleanCountry}${localDigits}`
+        : localDigits;
   }
 
-  const digits = hasPlus
-    ? rawDigits
-    : rawDigits.length === 10
-      ? `${cleanCountry}${rawDigits}`
-      : rawDigits;
+  if (!digits) {
+    return { valid: false, digits: '', error: 'Enter a valid phone number.' };
+  }
 
   if (digits.length < MIN_PHONE_DIGITS) {
     return {

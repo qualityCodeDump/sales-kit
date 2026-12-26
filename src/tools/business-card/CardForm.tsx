@@ -1,14 +1,12 @@
-import type { FormEvent } from 'react';
 import type { VcardInput, VcardValidationErrors } from '../vcard/vcard';
 
 interface CardFormProps {
   values: VcardInput;
   errors: VcardValidationErrors;
   touched: boolean;
-  busy: boolean;
+  addressTooLong: boolean;
   onChange: <K extends keyof VcardInput>(field: K, value: string) => void;
   onBlur: () => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
 const INPUT_CLASS =
@@ -37,15 +35,12 @@ export function CardForm({
   values,
   errors,
   touched,
-  busy,
+  addressTooLong,
   onChange,
   onBlur,
-  onSubmit,
 }: CardFormProps) {
-  const hasErrors = Boolean(errors.name || errors.phone || errors.email || errors.website);
-
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-3.5">
+    <form onSubmit={(e) => e.preventDefault()} noValidate className="space-y-3.5">
       <div>
         <FieldLabel htmlFor="bc-name" label="Full name" />
         <input
@@ -166,8 +161,14 @@ export function CardForm({
           value={values.address ?? ''}
           onChange={(e) => onChange('address', e.target.value)}
           placeholder="City, Country"
+          aria-invalid={addressTooLong}
           className={INPUT_CLASS}
         />
+        {addressTooLong && (
+          <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+            Address too long
+          </p>
+        )}
       </div>
 
       <div>
@@ -181,14 +182,6 @@ export function CardForm({
           className="mt-1 w-full rounded-xl border-[1.5px] border-slate-900/80 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
         />
       </div>
-
-      <button
-        type="submit"
-        disabled={hasErrors || busy}
-        className="min-h-11 w-full rounded-xl border-[1.5px] border-indigo-600 bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500"
-      >
-        {busy ? 'Generating PNG…' : 'Download PNG (1600×1000)'}
-      </button>
     </form>
   );
 }

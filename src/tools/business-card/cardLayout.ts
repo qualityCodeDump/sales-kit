@@ -1,15 +1,16 @@
 import type { VcardInput } from '../vcard/vcard';
+import {
+  computeContactBlock,
+  type CardContactBlock,
+  type CardContactLine,
+} from './cardContact';
+
+export type { CardContactLine };
 
 export const CARD_WIDTH = 1600;
 export const CARD_HEIGHT = 1000;
 
 export interface CardNameLine {
-  text: string;
-  x: number;
-  y: number;
-}
-
-export interface CardContactLine {
   text: string;
   x: number;
   y: number;
@@ -49,14 +50,7 @@ export interface CardLayout {
     bracketY: number;
     bracketSize: number;
   };
-  contact: {
-    lines: CardContactLine[];
-    fontSize: number;
-    lineHeight: number;
-    x: number;
-    maxWidth: number;
-    color: string;
-  };
+  contact: CardContactBlock;
 }
 
 /**
@@ -64,7 +58,6 @@ export interface CardLayout {
  * Used identically by SVG CardPreview and Canvas PNG export.
  */
 export const CARD_CONTOUR_PATHS: string[] = [
-  // Top-right sweeping family
   'M 980 -40 C 900 180, 1180 340, 1660 280',
   'M 910 -40 C 820 220, 1120 420, 1660 360',
   'M 840 -40 C 740 260, 1060 500, 1660 440',
@@ -73,7 +66,6 @@ export const CARD_CONTOUR_PATHS: string[] = [
   'M 630 -40 C 500 380, 880 740, 1660 680',
   'M 1060 -40 C 990 140, 1240 270, 1660 200',
   'M 1140 -40 C 1080 100, 1300 200, 1660 120',
-  // Bottom-left sweeping family
   'M -40 720 C 200 680, 380 820, 480 1060',
   'M -40 630 C 250 580, 470 760, 580 1060',
   'M -40 540 C 300 480, 560 700, 690 1060',
@@ -121,26 +113,7 @@ export function formatCardContactLines(input: {
 }
 
 function estimateTextWidth(text: string, fontSize: number, bold: boolean): number {
-  const factor = bold ? 0.68 : 0.56;
-  return text.length * fontSize * factor;
-}
-
-function wrapLineByChars(text: string, maxChars: number): string[] {
-  if (text.length <= maxChars) return [text];
-  const words = text.split(' ');
-  const out: string[] = [];
-  let current = '';
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= maxChars || !current) {
-      current = candidate;
-    } else {
-      out.push(current);
-      current = word;
-    }
-  }
-  if (current) out.push(current);
-  return out;
+  return text.length * fontSize * (bold ? 0.68 : 0.56);
 }
 
 /**
@@ -155,7 +128,6 @@ export function computeCardLayout(
   const sx = width / CARD_WIDTH;
   const sy = height / CARD_HEIGHT;
 
-  // Name block (top-left, stacked max 2 uppercase lines, trailing period on last line)
   const rawNameLines = splitCardNameLines(input.name);
   const displayNameLines = rawNameLines.map((line, idx) =>
     idx === rawNameLines.length - 1 ? `${line}.` : line
@@ -184,7 +156,6 @@ export function computeCardLayout(
       ? nameStartY + nameFontSize * 0.8 + (displayNameLines.length - 1) * nameLineHeight + 24
       : nameStartY + 180;
 
-  // Arrow + Job Title block (omitted when blank)
   const jobTitle = input.title?.trim() ?? '';
   let titleBlock: CardLayout['title'] = null;
   if (jobTitle) {
@@ -209,35 +180,14 @@ export function computeCardLayout(
     };
   }
 
-  // Mid-right QR code (260x260 with 24px rounded corner-bracket frame; right edge at x=1500)
   const qrSize = 260;
   const bracketPad = 24;
-  const qrX = 1500 - bracketPad - qrSize; // 1216
+  const qrX = 1500 - bracketPad - qrSize;
   const qrY = 350;
-  const bracketX = qrX - bracketPad; // 1192
-  const bracketY = qrY - bracketPad; // 326
-  const bracketSize = qrSize + bracketPad * 2; // 308
-
-  // Bottom-right contact lines (P. / M. / address — right-aligned at x=1500, bottom margin 90)
-  const rawContact = formatCardContactLines({
-    phone: input.phone,
-    email: input.email,
-    address: input.address,
-  });
-  const contactMaxWidth = 760;
-  const wrappedContact: string[] = [];
-  for (const line of rawContact) {
-    wrappedContact.push(...wrapLineByChars(line, 38));
-  }
-  const contactFontSize = wrappedContact.length > 4 ? 32 : 38;
-  const contactLineHeight = Math.round(contactFontSize * 1.32);
-  const contactRightX = 1500;
-  const contactBottomY = 910;
-  const contactLines: CardContactLine[] = wrappedContact.map((text, idx) => ({
-    text,
-    x: contactRightX * sx,
-    y: (contactBottomY - (wrappedContact.length - 1 - idx) * contactLineHeight) * sy,
-  }));
+  const bracketX = qrX - bracketPad;
+  const bracketY = qrY - bracketPad;
+  const bracketSize = qrSize + bracketPad * 2;
+  const minContactTopY = bracketY + bracketSize + 40;
 
   return {
     width,
@@ -262,13 +212,11 @@ export function computeCardLayout(
       bracketY: bracketY * sy,
       bracketSize: bracketSize * sx,
     },
-    contact: {
-      lines: contactLines,
-      fontSize: contactFontSize * sy,
-      lineHeight: contactLineHeight * sy,
-      x: contactRightX * sx,
-      maxWidth: contactMaxWidth * sx,
-      color: '#111111',
-    },
+    contact: computeContactBlock(
+      { phone: input.phone, email: input.email, address: input.address },
+      minContactTopY,
+      sx,
+      sy
+    ),
   };
 }

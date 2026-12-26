@@ -25,7 +25,8 @@
   - [x] Prefill does not touch `defaults['business']` except optional read of `defaults['business'].phone` in Phone mode
   - [x] QR renders via shared QRCanvas; PNG 1024px + SVG download; copy + share wired with fallbacks *(real-device download/share sheet unverified — defer to G7)*
   - [ ] Works at 360px and 1280px; 1 col mobile, 2 col desktop *(layout classes verified; physical device check unverified — defer to G7)*
-  - [x] No new deps; initial JS ≤150KB gzipped (`92.01KB` gzipped, +0.11KB vs `91.90KB` baseline; lazy `qr-generator` chunk `4.83KB` gzipped)
+  - [x] Any mode tab, field edit, export size change, or recent chip click clears generated output until regenerated (recent chip parses payload back into form fields)
+  - [x] No new deps; initial JS ≤150KB gzipped (`95.06 KB` gzipped; lazy `qr-generator` chunk `5.16 KB` gzipped)
   - [x] Registry only `qr-generator` entry updated (component + seo.h1 `QR Code Generator`)
   - [ ] Works offline after first load *(SW precaches chunk; real-device offline reload unverified — defer to G7)*
 - **Regression tests (`src/tools/qr-generator/qr.test.ts`):**

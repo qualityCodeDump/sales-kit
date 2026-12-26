@@ -88,9 +88,10 @@ features (KIND, GENDER), batch export
 - [x] Bugfix: no `defaults['business']` or `prefs.lastVcard` prefill on mount;
   placeholders on all 8 fields; recent chip fills all 8 fields incl. Full name
   via structured `fields` snapshot (with legacy `parseVcardFields` fallback)
+- [x] Any field edit or recent chip click clears generated output until regenerated (recent chip still populates all 8 fields)
 - [x] Recent strip: max 5, label = full name only; dedupe by full string
 - [ ] Works at 360px and 1280px; 1 col mobile, 2 col desktop *(layout classes verified; physical device check deferred to G7)*
-- [x] No new deps; initial JS ≤150KB gzipped (`92.24 KB` gzipped; lazy `vcard` UI chunk `3.60 KB`, shared `vcard` pure chunk `1.44 KB` gzipped)
+- [x] No new deps; initial JS ≤150KB gzipped (`95.06 KB` gzipped; lazy `vcard` UI chunk `3.58 KB`, shared `vcard` pure chunk `1.44 KB` gzipped)
 - [x] Registry only `vcard` entry updated (component + seo.h1 `vCard Generator`)
 - [x] Create Business Card action routes to `/tool/business-card` with all 8
   current fields via router state (`prefillFields`, including empty strings);

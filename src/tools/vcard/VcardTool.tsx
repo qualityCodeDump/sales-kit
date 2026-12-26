@@ -36,6 +36,7 @@ export function VcardTool() {
 
   const handleChange = <K extends keyof VcardInput>(field: K, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
+    setGenerated(null);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -77,11 +78,7 @@ export function VcardTool() {
       note: f.note,
     });
     setTouched(false);
-    setGenerated({
-      label: entry.label,
-      vcard: entry.vcard,
-      filename: entry.filename,
-    });
+    setGenerated(null);
   };
 
   const handleCreateBusinessCard = () => {

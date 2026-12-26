@@ -55,8 +55,10 @@
     - Right-middle: vCard QR code, black on white, **`260×260` at `x=1216, y=350`**
       inside rounded L-shaped corner brackets (`pad=24`, bracket `308×308`,
       right edge `x=1500`).
-    - Bottom-right, right-aligned at **`x=1500`, `bottomY=910`** (90px bottom
-      margin, wraps long lines, font `38px` / `32px`):
+    - Bottom-right, right-aligned at **`x=1500`, `bottomY=910`** (`maxWidth=520px`,
+      right margin `100px`, font shrinks `38px → 14px` to fit naturally with no
+      fixed line cap and no ellipsis; `contact.rect.y >= qr.bracketY + qr.bracketSize + 40`;
+      if it still overflows at `14px`, shows `"Address too long"` and disables actions):
       `P. <phone>` / `M. <email>` / `<address>` — omit any blank line.
     - Company name is not printed on the card (matches reference); it still
       goes into the QR's vCard data.
@@ -99,10 +101,10 @@
     export share `computeCardLayout`: contours, stacked 2-line uppercase name with
     period, `→` + job title, `260×260` QR (`x=1216, y=350`), bottom-right `P.` /
     `M.` / address with blanks omitted, no company printed.
+  - [x] Live reactive QR preview derived via `useMemo` from valid form fields (no Generate button); actions enabled whenever Full name/fields are valid and address fits; placeholder shown when invalid or overflowing.
+  - [x] Font shrink to fit (`38px → 14px`), no ellipsis, no fixed line cap; overlap prevented by rect math (`contact.rect.y >= qr.bracketY + qr.bracketSize + 40`, right margin `100px`); shows `"Address too long"` with Download/Copy/Share disabled if overflowing at `14px`.
   - [x] Card renderer (`./card`) is dynamically imported only on Download/Share PNG.
-  - [x] Initial JS stays ≤150KB gzipped (`92.24 KB` gzipped, +0.20 KB vs `92.04 KB`
-    pre-tool baseline; `business-card` UI chunk `5.03 KB`, lazy `card` chunk
-    `1.35 KB` gzipped).
+  - [x] Initial JS stays ≤150KB gzipped (`95.06 KB` gzipped; `business-card` UI chunk `5.37 KB`, lazy `card` chunk `1.35 KB` gzipped).
   - [x] No new dependencies; `package.json` unchanged.
   - [x] Registry only adds `business-card` entry (lazy import + `seo.h1`
     `Business Card Generator`, existing `contact` icon key); other entries untouched.
@@ -111,7 +113,7 @@
   - [ ] Device-unverified (defer to G7): PNG download on iOS Safari, Web Share
     PNG support, QR scannability, physical 360px layout, offline reload.
 
-- **Regression tests (`src/tools/business-card/card.test.ts` — 9 passing):**
+- **Regression tests (`src/tools/business-card/card.test.ts` — 11 passing):**
   - name line splitter: `'Ram Kapoor'` → lines `['RAM', 'KAPOOR']` (uppercase, max 2 lines, no ellipsis)
   - bottom-right lines builder omits blank phone/email/address
   - `formatCardContactLines({ phone, email, address })` produces
@@ -119,4 +121,6 @@
   - QR payload equals `buildVCard(sampleFields)` exactly
   - card filename sanitizer: `'Ram Kapoor'` → `ram-kapoor-card.png`
   - `computeCardLayout` bounds checks: QR `240–300px` inside bounds with ≥80px margin,
-    contact lines below QR brackets, company excluded, empty title returns `null`
+    contact lines inside bounds with right margin `100px`, no ellipsis, company excluded, empty title returns `null`
+  - 200+ char address shrinks font (smaller than short address, `≥14px`) without ellipsis, `≥40px` clearance below QR brackets, zero rect intersection
+  - huge address flags `overflows: true` at `fontSize === 14` without truncation

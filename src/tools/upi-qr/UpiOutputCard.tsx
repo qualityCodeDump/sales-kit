@@ -24,11 +24,13 @@ export function UpiOutputCard({ generated }: UpiOutputCardProps) {
   const { showToast } = useToast();
 
   const fileSlug = generated ? generated.vpa.replace(/[^a-zA-Z0-9._-]/g, '_') : 'upi';
+  const amountSuffix = generated?.amount ? `-${generated.amount}` : '';
+  const amountLabel = generated?.amount ? `₹${generated.amount}` : 'Open amount';
 
   const handleDownloadPng = async () => {
     if (!generated) return;
     try {
-      await downloadQrPng(generated.link, `upi-qr-${fileSlug}-${generated.amount}.png`, {
+      await downloadQrPng(generated.link, `upi-qr-${fileSlug}${amountSuffix}.png`, {
         size: 1024,
       });
       showToast('PNG downloaded (1024px).', { tone: 'success' });
@@ -40,7 +42,7 @@ export function UpiOutputCard({ generated }: UpiOutputCardProps) {
   const handleDownloadSvg = async () => {
     if (!generated) return;
     try {
-      await downloadQrSvg(generated.link, `upi-qr-${fileSlug}-${generated.amount}.svg`);
+      await downloadQrSvg(generated.link, `upi-qr-${fileSlug}${amountSuffix}.svg`);
       showToast('SVG downloaded.', { tone: 'success' });
     } catch {
       showToast('Could not download SVG.', { tone: 'error' });
@@ -57,9 +59,15 @@ export function UpiOutputCard({ generated }: UpiOutputCardProps) {
 
   const handleShare = async () => {
     if (!generated) return;
+    const title = generated.amount
+      ? `Pay ₹${generated.amount} to ${generated.name}`
+      : `Pay ${generated.name}`;
+    const text = generated.amount
+      ? `UPI payment link for ₹${generated.amount} to ${generated.name} (${generated.vpa})`
+      : `UPI payment link for ${generated.name} (${generated.vpa})`;
     const result = await shareTextLink({
-      title: `Pay ₹${generated.amount} to ${generated.name}`,
-      text: `UPI payment link for ₹${generated.amount} to ${generated.name} (${generated.vpa})`,
+      title,
+      text,
       url: generated.link,
     });
     if (result === 'unsupported') {
@@ -76,7 +84,7 @@ export function UpiOutputCard({ generated }: UpiOutputCardProps) {
         <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border-[1.5px] border-dashed border-slate-900/30 bg-[#CDEFD8]/25 p-6 text-center">
           <p className="text-sm font-semibold text-slate-900">Your QR will appear here</p>
           <p className="mt-1 text-xs text-slate-600">
-            Enter payee name, UPI ID, and amount to create a scannable offline QR code.
+            Enter payee name, UPI ID, and an optional amount to create a scannable offline QR code.
           </p>
         </div>
       ) : (
@@ -86,9 +94,15 @@ export function UpiOutputCard({ generated }: UpiOutputCardProps) {
               text={generated.link}
               size={240}
               format="png"
-              ariaLabel={`UPI QR code to pay ₹${generated.amount} to ${generated.name}`}
+              ariaLabel={
+                generated.amount
+                  ? `UPI QR code to pay ₹${generated.amount} to ${generated.name}`
+                  : `UPI QR code to pay ${generated.name}`
+              }
             />
-            <p className="mt-3 text-base font-bold text-slate-900">₹{generated.amount}</p>
+            <p className="mt-3 text-base font-bold text-slate-900">
+              {generated.amount ? amountLabel : 'Open amount (payer enters)'}
+            </p>
             <p className="text-sm font-semibold text-slate-800">{generated.name}</p>
             <p className="text-xs text-slate-500">{generated.vpa}</p>
             {generated.note && (

@@ -61,7 +61,7 @@ describe('computeCardLayout bounds', () => {
     expect(layout.qr.bracketY + layout.qr.bracketSize).toBeLessThanOrEqual(CARD_HEIGHT - 80);
   });
 
-  it('keeps contact lines inside bounds, omits blanks, and excludes company', () => {
+  it('keeps contact lines inside bounds, omits blanks, excludes company, and never truncates', () => {
     const layout = computeCardLayout({
       name: 'Ram Kapoor',
       org: 'Hidden Co',
@@ -71,22 +71,27 @@ describe('computeCardLayout bounds', () => {
       address: '12 MG Road, Bengaluru, India',
     });
 
-    expect(layout.contact.lines).toHaveLength(3);
-    expect(layout.contact.lines.map((l) => l.text)).toEqual([
-      'P. +91 98765 43210',
-      'M. ram@company.com',
-      '12 MG Road, Bengaluru, India',
-    ]);
-    expect(layout.contact.lines.some((l) => l.text.includes('Hidden Co'))).toBe(false);
+    const combined = layout.contact.lines.map((l) => l.text).join(' ');
+    expect(combined).toContain('P. +91 98765 43210');
+    expect(combined).toContain('M. ram@company.com');
+    expect(combined).toContain('12 MG Road, Bengaluru, India');
+    expect(combined).not.toContain('...');
+    expect(combined).not.toContain('…');
+    expect(combined).not.toContain('Hidden Co');
+    expect(layout.contact.overflows).toBe(false);
+    expect(layout.contact.rect.y).toBeGreaterThanOrEqual(
+      layout.qr.bracketY + layout.qr.bracketSize + 40
+    );
 
     for (const line of layout.contact.lines) {
-      expect(line.x).toBeLessThanOrEqual(CARD_WIDTH - 80);
+      expect(line.x).toBeLessThanOrEqual(CARD_WIDTH - 100);
       expect(line.y).toBeGreaterThan(layout.qr.bracketY + layout.qr.bracketSize);
       expect(line.y).toBeLessThanOrEqual(CARD_HEIGHT - 60);
     }
 
     const emptyContact = computeCardLayout({ name: 'Ram Kapoor' });
     expect(emptyContact.contact.lines).toEqual([]);
+    expect(emptyContact.contact.overflows).toBe(false);
     expect(emptyContact.title).toBeNull();
   });
 
@@ -95,6 +100,65 @@ describe('computeCardLayout bounds', () => {
     expect(layout.name.lines).toHaveLength(2);
     expect(layout.name.lines.map((l) => l.text)).toEqual(['RAM MOHAN', 'KAPOOR.']);
     expect(layout.name.lines.every((l) => !l.text.includes('...'))).toBe(true);
+  });
+
+  it('shrinks font for 200+ char address without ellipsis and keeps >=40px QR clearance', () => {
+    const shortLayout = computeCardLayout({
+      name: 'Ram Kapoor',
+      phone: '+91 98765 43210',
+      email: 'ram@company.in',
+      address: 'Bengaluru',
+    });
+
+    const longAddress =
+      'Suite 402, Tower B, Prestige Tech Park, Outer Ring Road, Marathahalli-Sarjapur Bypass, Near Bellandur Lake, Opposite Central Mall, Kadubeesanahalli, East Bengaluru, Karnataka 560103, Republic of India — Landmark Gate Seven';
+    expect(longAddress.length).toBeGreaterThan(200);
+
+    const longLayout = computeCardLayout({
+      name: 'Ram Kapoor',
+      title: 'Regional Sales Director',
+      phone: '+91 98765 43210',
+      email: 'ram@company.in',
+      address: longAddress,
+    });
+
+    const joined = longLayout.contact.lines.map((l) => l.text).join(' ');
+    expect(joined).toContain('Landmark Gate Seven');
+    expect(joined).not.toContain('...');
+    expect(joined).not.toContain('…');
+    expect(longLayout.contact.fontSize).toBeLessThan(shortLayout.contact.fontSize);
+    expect(longLayout.contact.fontSize).toBeGreaterThanOrEqual(14);
+    expect(longLayout.contact.overflows).toBe(false);
+
+    const qrBottom = longLayout.qr.bracketY + longLayout.qr.bracketSize;
+    expect(longLayout.contact.rect.y).toBeGreaterThanOrEqual(qrBottom + 40);
+    expect(longLayout.contact.rect.x).toBeGreaterThanOrEqual(0);
+    expect(longLayout.contact.rect.x + longLayout.contact.rect.width).toBeLessThanOrEqual(
+      CARD_WIDTH - 100
+    );
+    expect(longLayout.contact.rect.y + longLayout.contact.rect.height).toBeLessThanOrEqual(
+      CARD_HEIGHT
+    );
+
+    const intersectsQr =
+      longLayout.contact.rect.x < longLayout.qr.bracketX + longLayout.qr.bracketSize &&
+      longLayout.contact.rect.x + longLayout.contact.rect.width > longLayout.qr.bracketX &&
+      longLayout.contact.rect.y < qrBottom &&
+      longLayout.contact.rect.y + longLayout.contact.rect.height > longLayout.qr.bracketY;
+    expect(intersectsQr).toBe(false);
+  });
+
+  it('flags overflow when address cannot fit even at 14px minimum font', () => {
+    const hugeAddress = Array.from({ length: 120 }, (_, i) => `Block${i}StreetName`).join(' ');
+    const layout = computeCardLayout({
+      name: 'Ram Kapoor',
+      phone: '+91 98765 43210',
+      email: 'ram@company.in',
+      address: hugeAddress,
+    });
+    expect(layout.contact.fontSize).toBe(14);
+    expect(layout.contact.overflows).toBe(true);
+    expect(layout.contact.lines.map((l) => l.text).join(' ')).not.toContain('…');
   });
 });
 

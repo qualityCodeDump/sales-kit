@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useToast } from '../../components/Toast';
 import { UiIcon } from '../../icons';
 import {
@@ -21,6 +21,10 @@ interface WaOutputCardProps {
 export function WaOutputCard({ generated }: WaOutputCardProps) {
   const { showToast } = useToast();
   const [showQr, setShowQr] = useState(false);
+
+  useEffect(() => {
+    if (!generated) setShowQr(false);
+  }, [generated]);
 
   const handleCopy = async () => {
     if (!generated) return;

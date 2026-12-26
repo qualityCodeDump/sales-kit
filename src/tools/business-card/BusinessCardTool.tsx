@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../../components/Toast';
 import { copyTextWithFallback, shareTextLink } from '../../shared/QRCanvas';
@@ -10,6 +10,7 @@ import {
 } from '../vcard/vcard';
 import { CardForm } from './CardForm';
 import { CardPreview } from './CardPreview';
+import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout } from './cardLayout';
 
 interface BusinessCardRouteState {
   prefillFields?: unknown;
@@ -49,14 +50,19 @@ export function BusinessCardTool() {
   const errors = useMemo(() => validateVcardInput(values), [values]);
   const isValid = !errors.name && !errors.phone && !errors.email && !errors.website;
 
+  const addressTooLong = useMemo(
+    () => computeCardLayout(values, CARD_WIDTH, CARD_HEIGHT).contact.overflows,
+    [values]
+  );
+
   const vcardPayload = useMemo(() => {
-    if (!isValid) return null;
+    if (!isValid || addressTooLong) return null;
     try {
       return buildVCard(values);
     } catch {
       return null;
     }
-  }, [isValid, values]);
+  }, [addressTooLong, isValid, values]);
 
   const handleChange = <K extends keyof VcardInput>(field: K, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -64,7 +70,7 @@ export function BusinessCardTool() {
 
   const handleDownloadPng = async () => {
     setTouched(true);
-    if (!isValid) return;
+    if (!isValid || addressTooLong) return;
     setBusy(true);
     try {
       const mod = await import('./card');
@@ -77,11 +83,6 @@ export function BusinessCardTool() {
     }
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void handleDownloadPng();
-  };
-
   const handleCopyVcard = async () => {
     if (!vcardPayload) return;
     const copied = await copyTextWithFallback(vcardPayload);
@@ -91,7 +92,7 @@ export function BusinessCardTool() {
   };
 
   const handleShare = async () => {
-    if (!vcardPayload || !isValid) return;
+    if (!vcardPayload || !isValid || addressTooLong) return;
     setBusy(true);
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -104,7 +105,10 @@ export function BusinessCardTool() {
           return;
         }
       }
-      const result = await shareTextLink({ title: values.name.trim(), text: vcardPayload });
+      const result = await shareTextLink({
+        title: values.name.trim(),
+        text: vcardPayload,
+      });
       if (result === 'shared' || result === 'cancelled') return;
       const copied = await copyTextWithFallback(vcardPayload);
       showToast(copied ? 'Share unavailable — vCard copied' : 'Share not supported here', {
@@ -125,16 +129,16 @@ export function BusinessCardTool() {
           values={values}
           errors={errors}
           touched={touched}
-          busy={busy}
+          addressTooLong={addressTooLong}
           onChange={handleChange}
           onBlur={() => setTouched(true)}
-          onSubmit={handleSubmit}
         />
       </section>
 
       <CardPreview
         values={values}
         vcardPayload={vcardPayload}
+        addressTooLong={addressTooLong}
         busy={busy}
         onDownloadPng={() => void handleDownloadPng()}
         onCopyVcard={() => void handleCopyVcard()}

@@ -13,7 +13,7 @@
   - none new — reuses `QRCanvas` (shared), storage wrapper, Toast, registry
 
 - **Inputs:**
-  - Phone number · text · required · digits only after normalization; default country code `+91` prefix if no `+` present; strip spaces/dashes; validate 10–15 digits total
+  - Phone number · text · required · `normalizeWaPhone(raw, selectedCountryDigits)`: starts with `+` → remove `(0)` and non-digits (no prefix); starts with `00` → remove leading `00` and non-digits (no prefix); otherwise strip non-digits and leading zeros and prepend selected country code ONLY if remaining length matches (`91`/`1`/`44` = 10, `971` = 8 or 9, `65` = 8, `61` = 9); final result must be **10–15 digits**
   - Country code selector · optional small dropdown (default +91); or infer from a leading `+`
   - Pre-filled message · textarea · optional · if blank, link is `https://wa.me/<phone>` without `?text=`
   - "Pick template" button — opens inline picker of saved templates from Dexie `templates` table (if any exist); selecting one fills the message textarea and replaces `{name}`, `{company}`, `{amount}` with values from a small "merge fields" row (optional inputs)
@@ -46,7 +46,8 @@
   - Sending messages server-side, WhatsApp Business API, message scheduling, contact import from phone, QR scanning, template editor (that's F2 templates tool)
 
 - **Acceptance criteria:**
-  - [x] Phone normalization: strips spaces/dashes, prepends `91` when no `+` present, rejects <10 or >15 digits with inline error
+  - [x] Phone normalization (`normalizeWaPhone`): `+` removes `(0)` & non-digits, `00` strips leading `00` & non-digits, national numbers strip leading zeros and prepend selected code only on valid national length, rejects <10 or >15 digits with inline error
+  - [x] Any change to phone, message, country selector, template selection, merge vars, recent chip, or prefill clears generated output (and collapses QR) until regenerated
   - [x] `?text=` omitted when message is blank; URL ends with digits otherwise
   - [x] `encodeURIComponent` applied to message; `%20` for spaces, `%26` for `&`
   - [x] `buildWaLink({ digits, message })` exported as pure function with unit tests
@@ -61,12 +62,15 @@
   - [x] Other registry entries untouched; only wa-link entry updated (component + seo.h1 = "WhatsApp Link Generator")
   - [ ] Device-unverified items listed for G7: Open WhatsApp handoff on real iOS / Android, Share sheet, Clipboard fallback behavior on iOS Safari — *unverified, needs device (defer to G7)*
 
-- **Regression tests (`src/tools/wa-link/wa.test.ts`):**
+- **Regression tests (`src/tools/wa-link/wa.test.ts` — 8/8 passing):**
+  - `normalizeWaPhone('9876543210', '91')` & `normalizeWaPhone('919876543210', '91')` → `'919876543210'`
+  - `normalizeWaPhone('09876543210', '91')` → `'919876543210'`
+  - `normalizeWaPhone('0501234567', '971')` → `'971501234567'`; `'12345678'` (`971`) → `'97112345678'`
+  - `normalizeWaPhone('12345678', '65')` → `'6512345678'`; `'0412 345 678'` (`61`) → `'61412345678'`; `'07700 900123'` (`44`) → `'447700900123'`
+  - `normalizeWaPhone('+44 (0) 20 7946 0958', '91')` → `'442079460958'`
+  - `normalizeWaPhone('0065 1234 5678', '91')` → `'6512345678'`
+  - Empty / whitespace / `<10` / `>15` digits → `null`
   - `buildWaLink({ digits: '9876543210', message: '' })` → `https://wa.me/919876543210`
   - `buildWaLink({ digits: '919876543210', message: 'Hi' })` → `https://wa.me/919876543210?text=Hi`
-  - `normalizePhone('98765 43210')` → `'919876543210'`
-  - `normalizePhone('+919876543210')` → `'919876543210'`
-  - `normalizePhone('123')` → invalid
-  - `normalizePhone('+1 (415) 555-0100')` → `'14155550100'`
   - Encoding: message `"Hello & hi #1"` → `text=Hello%20%26%20hi%20%231`
   - Blank message → no `?text=` substring

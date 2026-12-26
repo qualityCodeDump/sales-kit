@@ -39,6 +39,41 @@ const INITIAL_VALUES: QrFormValues = {
   mailBody: '',
 };
 
+function unescapeWifiField(raw: string): string {
+  return raw.replace(/\\([\\;,:"])/g, '$1');
+}
+
+function applyRecentPayload(prev: QrFormValues, entry: QrRecentEntry): QrFormValues {
+  const p = entry.payload;
+  if (entry.mode === 'text') return { ...prev, text: p };
+  if (entry.mode === 'url') return { ...prev, url: p };
+  if (entry.mode === 'tel') return { ...prev, tel: p.replace(/^tel:/i, '') };
+  if (entry.mode === 'mailto') {
+    const raw = p.replace(/^mailto:/i, '');
+    const [to = '', query = ''] = raw.split('?');
+    const params = new URLSearchParams(query);
+    return {
+      ...prev,
+      mailTo: to,
+      mailSubject: params.get('subject') ?? '',
+      mailBody: params.get('body') ?? '',
+    };
+  }
+  const match = /^WIFI:T:([^;]*);S:((?:\\.|[^;])*);(?:P:((?:\\.|[^;])*);)?(H:true;)?;$/i.exec(p);
+  if (match) {
+    const secToken = match[1].toUpperCase();
+    const wifiSecurity = secToken === 'WEP' ? 'WEP' : secToken === 'NOPASS' ? 'None' : 'WPA';
+    return {
+      ...prev,
+      wifiSecurity,
+      wifiSsid: unescapeWifiField(match[2] ?? ''),
+      wifiPassword: match[3] ? unescapeWifiField(match[3]) : '',
+      wifiHidden: Boolean(match[4]),
+    };
+  }
+  return prev;
+}
+
 export function QrGeneratorTool() {
   const [mode, setMode] = useState<QrMode>(() => getQrLastMode());
   const [values, setValues] = useState<QrFormValues>(INITIAL_VALUES);
@@ -91,6 +126,7 @@ export function QrGeneratorTool() {
   const handleModeChange = (nextMode: QrMode) => {
     setMode(nextMode);
     setTouched(false);
+    setGenerated(null);
     saveQrLastMode(nextMode);
   };
 
@@ -99,6 +135,7 @@ export function QrGeneratorTool() {
     if (field === 'tel' && prefilledPhone) {
       setPrefilledPhone(false);
     }
+    setGenerated(null);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -143,8 +180,10 @@ export function QrGeneratorTool() {
 
   const handleSelectRecent = (entry: QrRecentEntry) => {
     setMode(entry.mode);
+    setValues((prev) => applyRecentPayload(prev, entry));
+    if (entry.mode === 'tel') setPrefilledPhone(false);
     setTouched(false);
-    setGenerated({ mode: entry.mode, payload: entry.payload, label: entry.label });
+    setGenerated(null);
     saveQrLastMode(entry.mode);
   };
 
@@ -180,7 +219,10 @@ export function QrGeneratorTool() {
           onModeChange={handleModeChange}
           onFieldChange={handleFieldChange}
           onBlur={() => setTouched(true)}
-          onExportSizeChange={setExportSize}
+          onExportSizeChange={(nextSize) => {
+            setExportSize(nextSize);
+            setGenerated(null);
+          }}
           onSubmit={handleSubmit}
         />
       </section>

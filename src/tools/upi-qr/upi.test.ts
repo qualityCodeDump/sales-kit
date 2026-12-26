@@ -96,6 +96,22 @@ describe('buildUpiLink', () => {
     expect(link).toContain('pn=Ram%20%26%20Sons');
     expect(link).toContain('tn=Order%20%237%20%26%20tip');
   });
+
+  it('allows blank amount and omits &am= while keeping param order', () => {
+    expect(validateUpiForm({ name: 'Ram', vpa: 'a@b', amount: '' }).amount).toBeUndefined();
+    expect(validateUpiForm({ name: 'Ram', vpa: 'a@b', amount: '   ' }).amount).toBeUndefined();
+    expect(validateUpiForm({ name: 'Ram', vpa: 'a@b', amount: '0' }).amount).toBeTruthy();
+    expect(validateUpiForm({ name: 'Ram', vpa: 'a@b', amount: '12.345' }).amount).toBeTruthy();
+
+    expect(formatUpiAmount('')).toBe('');
+    const noNote = buildUpiLink({ vpa: 'a@b', name: 'Ram Store', amount: '' });
+    expect(noNote).toBe('upi://pay?pa=a@b&pn=Ram%20Store&cu=INR');
+    expect(noNote.includes('am=')).toBe(false);
+
+    const withNote = buildUpiLink({ vpa: 'a@b', name: 'Ram Store', note: 'Tip' });
+    expect(withNote).toBe('upi://pay?pa=a@b&pn=Ram%20Store&cu=INR&tn=Tip');
+    expect(withNote.includes('am=')).toBe(false);
+  });
 });
 
 describe('QRCanvas smoke test', () => {

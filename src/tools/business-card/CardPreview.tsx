@@ -6,6 +6,7 @@ import { CARD_HEIGHT, CARD_WIDTH, computeCardLayout } from './cardLayout';
 interface CardPreviewProps {
   values: VcardInput;
   vcardPayload: string | null;
+  addressTooLong: boolean;
   busy: boolean;
   onDownloadPng: () => void;
   onCopyVcard: () => void;
@@ -17,6 +18,7 @@ const FONT_STACK = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sa
 export function CardPreview({
   values,
   vcardPayload,
+  addressTooLong,
   busy,
   onDownloadPng,
   onCopyVcard,
@@ -90,7 +92,13 @@ export function CardPreview({
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           Live preview · 1600×1000
         </p>
-        {isPlaceholder && <span className="text-xs text-slate-400">Sample layout</span>}
+        {addressTooLong ? (
+          <span role="alert" className="text-xs font-medium text-rose-600">
+            Address too long
+          </span>
+        ) : (
+          isPlaceholder && <span className="text-xs text-slate-500">Enter Full name to generate QR</span>
+        )}
       </div>
 
       <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border-[1.5px] border-slate-900/85 bg-white">

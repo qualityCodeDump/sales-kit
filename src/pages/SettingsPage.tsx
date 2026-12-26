@@ -146,8 +146,9 @@ export function SettingsPage({ onDataChanged }: SettingsPageProps) {
           ) : (
             <div className="space-y-3 rounded-xl border-[1.5px] border-rose-600 bg-rose-50 p-4">
               <p className="text-sm text-rose-900">
-                This permanently deletes saved business details, favorites, and recent tools from
-                this device. Type <strong>{CLEAR_CONFIRM_WORD}</strong> to confirm.
+                This permanently deletes saved business details, leads, quotes, invoices, custom
+                message templates, recent payees and numbers, and preferences from this device.
+                This cannot be undone. Type <strong>{CLEAR_CONFIRM_WORD}</strong> to confirm.
               </p>
               <label htmlFor="clear-confirm-input" className="sr-only">
                 Type {CLEAR_CONFIRM_WORD} to confirm clearing all data
