@@ -37,6 +37,9 @@
   - Do not call `captureDefaults` from this tool.
 
 - **Outputs:**
+  - Live QR preview derived reactively from current valid fields (no "Generate
+    Business Card" button); Download PNG / Copy vCard / Share PNG enabled when
+    Full name is valid (and address fits), disabled otherwise.
   - vCard string = exact same output as `buildVCard(fields)`; QR encodes that
     byte-identical vCard 3.0 string (CRLF).
   - Downloadable PNG business card at **1600×1000** (16:10 landscape).
@@ -57,7 +60,8 @@
       right edge `x=1500`).
     - Bottom-right, right-aligned at **`x=1500`, `bottomY=910`** (`maxWidth=520px`,
       right margin `100px`, font shrinks `38px → 14px` to fit naturally with no
-      fixed line cap and no ellipsis; `contact.rect.y >= qr.bracketY + qr.bracketSize + 40`;
+      fixed line cap and no ellipsis; contact block rect never intersects QR
+      rect; `contact.rect.y >= qr.bracketY + qr.bracketSize + 40`;
       if it still overflows at `14px`, shows `"Address too long"` and disables actions):
       `P. <phone>` / `M. <email>` / `<address>` — omit any blank line.
     - Company name is not printed on the card (matches reference); it still
@@ -84,7 +88,7 @@
     preview right). Preview is scaled down and does not re-render at 1600×1000
     until download.
   - Lazy-load card renderer: `await import('./card')` only on
-    "Generate card" / "Download PNG" action — never on mount, never from shell.
+    "Download PNG" / "Share PNG" action — never on mount, never from shell.
 
 - **Out of scope:**
   - PDF export, html2canvas, jsPDF, logo upload, color themes, multiple card
@@ -109,7 +113,7 @@
   - [x] Registry only adds `business-card` entry (lazy import + `seo.h1`
     `Business Card Generator`, existing `contact` icon key); other entries untouched.
   - [ ] Works at 360px and 1280px; 1 col mobile, 2 col desktop *(layout classes verified; physical device check deferred to G7)*
-  - [ ] Works fully offline after first load *(SW precaches 31 entries; real-device offline reload deferred to G7)*
+  - [ ] Works fully offline after first load *(SW precaches 32 entries; real-device offline reload deferred to G7)*
   - [ ] Device-unverified (defer to G7): PNG download on iOS Safari, Web Share
     PNG support, QR scannability, physical 360px layout, offline reload.
 

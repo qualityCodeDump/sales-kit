@@ -61,7 +61,7 @@
   recent chip, or prefill clears generated output (and collapses QR) until regenerated.
 - Blank message omits `?text=`; link is `https://wa.me/<digits>`.
 - Encoding via `encodeURIComponent` (%20, %26, %23 verified).
-- `buildWaLink({ digits, message })` pure function; 8 Vitest tests.
+- `buildWaLink({ digits, message })` pure function; accepts bare normalized digits (no `"+"` required, `'919876543210'` → `https://wa.me/919876543210`); 8 Vitest tests.
 - Recent numbers: `prefs.recentWaNumbers`, dedupe by digits, keep last 5.
 - Default country code in `prefs.waDefaultCountry` ("91").
 - Pre-fill from `defaults['business'].phone` (read-only; never overwrites).
@@ -163,7 +163,7 @@
 - `defaults['business']`: restore semantics (non-empty backup replaces local; empty/missing leaves local untouched).
 - `templates`: match by `createdAt`, keep newer `updatedAt`, add unmatched rows via `bulkAdd` (no `name+body` dedupe).
 - `recentPayees`: dedupe by lowercase `vpa`, keep newer `lastUsedAt`, cap 5.
-- Zero `bulkPut` calls anywhere in `src/storage/`.
+- Never overwrite existing rows by `id` (strip `id` on collision and use `bulkAdd`); zero `bulkPut` calls anywhere in `src/storage/`.
 
 ## SEO & Indexability
 - Built tools (**indexable** with canonical, `sitemap.xml`, JSON-LD, About/How-to/FAQ):

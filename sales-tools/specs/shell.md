@@ -29,7 +29,7 @@
 ## Settings screen (`/settings`)
 - Business details form (`defaults['business']`: businessName, phone, vpa, gstin, address — all optional, ✎ edit, no forced setup)
 - Export JSON (Dexie defaults + all `prefs.*`)
-- Import JSON (validates `DB_VERSION`; non-overwriting multi-row `bulkAdd` via `backupMerge.ts`; `defaults['business']` restore semantics — non-empty backup replaces local, empty leaves local untouched; `templates` match by `createdAt` keeping newer `updatedAt`; `recentPayees` dedupe by `vpa`, cap 5)
+- Import JSON (validates `DB_VERSION`; no `bulkPut` on multi-row tables; on `id` collision strip `id` and use `bulkAdd` via `backupMerge.ts`; `defaults['business']` restore semantics — non-empty backup replaces local, empty/missing leaves local untouched; `templates` match by `createdAt` keeping newer `updatedAt`; `recentPayees` merge by lowercase `vpa`, keep newer `lastUsedAt`, cap 5)
 - Clear all data (typed confirm explicitly listing business details, leads, quotes, invoices, custom message templates, recent payees and numbers, and preferences; cannot be undone)
 - "Your data stays on this device" note
 - Toast confirmations + 5s delete undo where applicable

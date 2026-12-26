@@ -25,7 +25,7 @@ Next: **F3 Lead Tracker (Days 6–8 — protect this block)**.
   removed Company/Phone/Address prefill on mount (placeholders only); no
   `defaults` or `prefs.lastVcard` prefill in vCard.
 - Day 5/6: **Business Card Generator (#10)** — 1600×1000 PNG with vCard QR,
-  shared `computeCardLayout` for SVG preview + canvas export (9 tests).
+  shared `computeCardLayout` for SVG preview + canvas export (11 tests).
 - Day 5/6: **vCard → Business Card handoff** — "Create Business Card" button
   routes to `/tool/business-card` with all 8 trimmed fields via router state
   (`prefillFields`), cleared immediately on mount.

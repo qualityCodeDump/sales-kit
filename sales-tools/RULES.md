@@ -127,10 +127,11 @@ any AI output. Hold `jspdf` and `papaparse` until the tool that needs each.
    tab, country code selector, export size, template picker, merge variable,
    recent chip, or navigation prefill immediately clears generated output and
    disables output actions until the user clicks Generate again. No
-   auto-regenerate. Live-preview tools (Business Card Generator) derive output
-   reactively from current fields; they do not have a separate Generate step.
-   The rule applies only to tools that show a Generate button (UPI QR, WhatsApp
-   Link, General QR, vCard).
+   auto-regenerate. Live-preview tools (Business Card Generator) derive QR
+   output reactively from current valid fields with no Generate button; actions
+   are enabled whenever Full name is valid , making stale
+   output impossible. The rule applies only to tools that show a Generate
+   button (UPI QR, WhatsApp Link, General QR, vCard).
 
 ---
 
@@ -183,12 +184,14 @@ area → action buttons. Same card/border language as home.
 5. **Payment tools show a disclaimer:** the app only builds payment intent
    links (`upi://pay?...`); it does not process, hold, or verify money.
 6. **Non-overwriting JSON import merge:** `src/storage/backup.ts` uses pure
-   planners (`src/storage/backupMerge.ts`) and `bulkAdd` with colliding IDs
-   stripped — never `bulkPut` on multi-row tables. `defaults['business']` uses
-   restore semantics (non-empty backup values replace local; empty/missing leave
-   local untouched; single-row `put`); `templates` match by `createdAt` and keep
-   the newer `updatedAt` (unmatched rows added via `bulkAdd`); `recentPayees`
-   merge by lowercase `vpa` (keep newer `lastUsedAt`, cap 5).
+   planners (`src/storage/backupMerge.ts`) and never overwrites existing rows
+   by `id` — on collision it strips `id` and uses `bulkAdd` (new auto-id) or
+   dedupes by natural key, never `bulkPut` on multi-row tables.
+   `defaults['business']` uses restore semantics (non-empty backup values
+   replace local; empty/missing leave local untouched; single-row `put`);
+   `templates` match by `createdAt` and keep the newer `updatedAt` (unmatched
+   rows added via `bulkAdd`); `recentPayees` merge by lowercase `vpa` (keep
+   newer `lastUsedAt`, cap 5).
 
 ---
 
